@@ -83,9 +83,10 @@
     return ket || alm;
   }
 
-  function applyTheme(tema) {
+  function applyTheme(tema, uid) {
+    var key = 'sumbangin_tema_' + (uid || (window.Sesi && Sesi.uid) || 'anon');
     if (!tema) {
-      try { tema = JSON.parse(localStorage.getItem('sumbangin_tema') || 'null'); } catch (e) {}
+      try { tema = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) {}
     }
     tema = tema || { warna: 'indigo', mode: 'light' };
     var root = document.documentElement;
@@ -93,7 +94,7 @@
     else root.removeAttribute('data-accent');
     if (tema.mode === 'dark') root.setAttribute('data-theme', 'dark');
     else root.removeAttribute('data-theme');
-    try { localStorage.setItem('sumbangin_tema', JSON.stringify(tema)); } catch (e) {}
+    try { localStorage.setItem(key, JSON.stringify(tema)); } catch (e) {}
   }
 
   function avatarHtml(a) {
@@ -958,20 +959,17 @@
   });
 
   // ============================================
-  // 8. HALAMAN 4: PENGATURAN KELUARGA
+  // 8. HALAMAN 4: PENGATURAN PRIBADI & KELUARGA
   // ============================================
   Router.daftar('pengaturan', {
-    muat: function () { return [['pengaturan.get', {}]]; },
+    muat: function () { return [['auth.boot', {}]]; },
     render: function (ctx) {
-      return Q('pengaturan.get', {}).then(function (d) {
-        if (ctx.basi() || !d) return;
-        var isAdmin = Sesi.me && Sesi.me.role === 'Admin';
-        if (!isAdmin) {
-          ctx.el.innerHTML = '<div class="card empty-state"><div class="empty-icon">' + ico('settings', 24) + '</div><b>Akses Terbatas</b><p>Menu pengaturan hanya dapat diubah oleh Admin Keluarga.</p></div>';
-          return;
-        }
-
-        var tema = d.tema || { warna: 'indigo', mode: 'light' };
+      return Q('auth.boot', {}).then(function (boot) {
+        if (ctx.basi() || !boot) return;
+        var me = boot.me || Sesi.me || {};
+        var d = boot.pengaturan || { anggota: [], kategori: [], atasNama: [] };
+        var isAdmin = me.role === 'Admin';
+        var temaSaya = me.tema || { warna: 'indigo', mode: 'light' };
         var THEME_COLORS = [
           { id: 'indigo', nama: 'Royal Indigo', hex: '#3F47D6' },
           { id: 'emerald', nama: 'Emerald', hex: '#059669' },
@@ -983,68 +981,76 @@
         ctx.el.innerHTML =
           '<div style="display:grid;gap:20px;max-width:760px;margin:0 auto;">' +
             '<div class="card">' +
-              '<div class="card-head"><h2 class="card-title">Warna Tema &amp; Mode Tampilan</h2></div>' +
-              '<div class="field" style="margin-bottom:14px;"><label>Pilih Warna Utama</label><div class="theme-swatches" id="theme-swatches">' +
+              '<div class="card-head"><h2 class="card-title">Pengaturan Pribadi Saya (' + esc(me.nama) + ')</h2><span class="badge badge-neutral">Hanya berlaku untuk akun Anda</span></div>' +
+              '<input type="file" id="inp-foto-saya" accept="image/*" style="display:none;">' +
+              '<div style="display:flex;align-items:center;gap:14px;margin-bottom:16px;flex-wrap:wrap;">' +
+                '<div class="ang-avatar" id="av-saya" style="width:52px;height:52px;font-size:20px;">' + avatarHtml(me) + '</div>' +
+                '<div style="flex:1;min-width:180px;"><label style="font-size:12.5px;font-weight:700;display:block;margin-bottom:4px;">Nama Tampilan</label><input class="input" id="inp-nama-saya" value="' + esc(me.nama) + '" style="height:38px;"></div>' +
+                '<button type="button" class="btn btn-secondary btn-sm" id="btn-foto-saya" style="margin-top:18px;">' + ico('camera', 14) + ' Ganti Foto</button>' +
+              '</div>' +
+              '<div class="field" style="margin-bottom:14px;"><label>Warna Tema Pribadi</label><div class="theme-swatches" id="theme-swatches">' +
                 THEME_COLORS.map(function (c) {
-                  return '<button type="button" class="theme-swatch' + (tema.warna === c.id ? ' active' : '') + '" data-warna="' + c.id + '"><span class="swatch-dot" style="background:' + c.hex + ';"></span>' + c.nama + '</button>';
+                  return '<button type="button" class="theme-swatch' + (temaSaya.warna === c.id ? ' active' : '') + '" data-warna="' + c.id + '"><span class="swatch-dot" style="background:' + c.hex + ';"></span>' + c.nama + '</button>';
                 }).join('') +
               '</div></div>' +
-              '<div class="field"><label>Mode Layar</label><div class="chip-group" id="theme-mode">' +
-                '<button type="button" class="chip' + (tema.mode !== 'dark' ? ' active' : '') + '" data-mode="light">☀️ Terang</button>' +
-                '<button type="button" class="chip' + (tema.mode === 'dark' ? ' active' : '') + '" data-mode="dark">🌙 Gelap (Dark Mode)</button>' +
+              '<div class="field" style="margin-bottom:14px;"><label>Mode Layar Pribadi</label><div class="chip-group" id="theme-mode">' +
+                '<button type="button" class="chip' + (temaSaya.mode !== 'dark' ? ' active' : '') + '" data-mode="light">☀️ Terang</button>' +
+                '<button type="button" class="chip' + (temaSaya.mode === 'dark' ? ' active' : '') + '" data-mode="dark">🌙 Gelap (Dark Mode)</button>' +
               '</div></div>' +
+              '<div class="field" style="margin-bottom:16px;"><label>Ubah PIN Pribadi Saya (Opsional, minimal 4 digit)</label><input class="input" type="password" inputmode="numeric" id="pin-saya" placeholder="Kosongkan jika tidak ingin mengubah PIN Anda"></div>' +
+              '<div style="display:flex;justify-content:flex-end;"><button type="button" class="btn btn-primary" id="btn-save-self">' + ico('check', 16) + ' Simpan Pengaturan Saya</button></div>' +
             '</div>' +
-            '<div class="card">' +
-              '<div class="card-head"><h2 class="card-title">Anggota Keluarga, Foto Profil &amp; PIN</h2></div>' +
-              '<input type="file" id="inp-foto-profil" accept="image/*" style="display:none;">' +
-              '<div id="list-anggota" style="display:grid;gap:10px;margin-bottom:14px;">' +
-                d.anggota.map(function (a, i) {
-                  return '<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border:1px solid var(--border);border-radius:14px;gap:10px;flex-wrap:wrap;">' +
-                    '<div style="display:flex;align-items:center;gap:10px;flex:1;min-width:180px;">' +
-                      '<div class="ang-avatar" id="ang-av-' + i + '">' + avatarHtml(a) + '</div>' +
-                      '<input class="input ang-nama-inp" data-idx="' + i + '" value="' + esc(a.nama) + '" style="height:36px;font-weight:700;max-width:190px;" aria-label="Nama anggota">' +
-                      '<span class="badge ' + (a.role === 'Admin' ? 'badge-terima' : 'badge-neutral') + '">' + esc(a.role) + '</span>' +
-                    '</div>' +
-                    '<div style="display:flex;gap:6px;">' +
-                      '<button type="button" class="btn btn-secondary btn-sm up-foto-ang" data-idx="' + i + '">' + ico('camera', 14) + ' Foto</button>' +
-                      (d.anggota.length > 1 ? '<button type="button" class="btn-icon btn-secondary rm-ang" data-idx="' + i + '" style="color:var(--danger);">' + ico('trash', 14) + '</button>' : '') +
-                    '</div>' +
-                  '</div>';
-                }).join('') +
+            (isAdmin ? (
+              '<div class="card">' +
+                '<div class="card-head"><h2 class="card-title">Kelola Anggota Keluarga (Admin)</h2></div>' +
+                '<input type="file" id="inp-foto-profil" accept="image/*" style="display:none;">' +
+                '<div id="list-anggota" style="display:grid;gap:10px;margin-bottom:14px;">' +
+                  d.anggota.map(function (a, i) {
+                    return '<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border:1px solid var(--border);border-radius:14px;gap:10px;flex-wrap:wrap;">' +
+                      '<div style="display:flex;align-items:center;gap:10px;flex:1;min-width:180px;">' +
+                        '<div class="ang-avatar" id="ang-av-' + i + '">' + avatarHtml(a) + '</div>' +
+                        '<input class="input ang-nama-inp" data-idx="' + i + '" value="' + esc(a.nama) + '" style="height:36px;font-weight:700;max-width:190px;" aria-label="Nama anggota">' +
+                        '<span class="badge ' + (a.role === 'Admin' ? 'badge-terima' : 'badge-neutral') + '">' + esc(a.role) + '</span>' +
+                      '</div>' +
+                      '<div style="display:flex;gap:6px;">' +
+                        '<button type="button" class="btn btn-secondary btn-sm up-foto-ang" data-idx="' + i + '">' + ico('camera', 14) + ' Foto</button>' +
+                        (d.anggota.length > 1 ? '<button type="button" class="btn-icon btn-secondary rm-ang" data-idx="' + i + '" style="color:var(--danger);">' + ico('trash', 14) + '</button>' : '') +
+                      '</div>' +
+                    '</div>';
+                  }).join('') +
+                '</div>' +
+                '<div class="form-grid">' +
+                  '<input class="input" id="new-ang-nama" placeholder="Nama anggota baru (misal: Kakak)">' +
+                  '<div style="display:flex;gap:8px;"><select class="select" id="new-ang-role"><option value="Anggota">Anggota</option><option value="Admin">Admin</option></select><button type="button" class="btn btn-secondary" id="btn-add-ang">' + ico('plus', 15) + ' Tambah</button></div>' +
+                '</div>' +
               '</div>' +
-              '<div class="form-grid" style="margin-bottom:16px;">' +
-                '<input class="input" id="new-ang-nama" placeholder="Nama anggota baru (misal: Kakak)">' +
-                '<div style="display:flex;gap:8px;"><select class="select" id="new-ang-role"><option value="Anggota">Anggota</option><option value="Admin">Admin</option></select><button type="button" class="btn btn-secondary" id="btn-add-ang">' + ico('plus', 15) + ' Tambah</button></div>' +
+              '<div class="card">' +
+                '<div class="card-head"><h2 class="card-title">Kategori Acara &amp; Opsi "Atas Nama" (Admin)</h2></div>' +
+                '<div class="field" style="margin-bottom:14px;"><label>Kategori Acara (pisahkan dengan koma)</label><input class="input" id="inp-kat" value="' + esc(d.kategori.join(', ')) + '"></div>' +
+                '<div class="field" style="margin-bottom:16px;"><label>Opsi Atas Nama (pisahkan dengan koma)</label><input class="input" id="inp-atas" value="' + esc(d.atasNama.join(', ')) + '"></div>' +
+                '<div style="display:flex;justify-content:flex-end;"><button type="button" class="btn btn-primary" id="btn-save-cfg">' + ico('check', 16) + ' Simpan Pengaturan Keluarga</button></div>' +
               '</div>' +
-              '<div class="field"><label>Ubah PIN Keluarga (Opsional, minimal 4 digit)</label><input class="input" type="password" id="new-pin" placeholder="Kosongkan jika tidak ingin mengubah PIN"></div>' +
-            '</div>' +
-            '<div class="card">' +
-              '<div class="card-head"><h2 class="card-title">Kategori Acara &amp; Opsi "Atas Nama"</h2></div>' +
-              '<div class="field" style="margin-bottom:14px;"><label>Kategori Acara (pisahkan dengan koma)</label><input class="input" id="inp-kat" value="' + esc(d.kategori.join(', ')) + '"></div>' +
-              '<div class="field" style="margin-bottom:16px;"><label>Opsi Atas Nama (pisahkan dengan koma)</label><input class="input" id="inp-atas" value="' + esc(d.atasNama.join(', ')) + '"></div>' +
-              '<div style="display:flex;justify-content:flex-end;"><button type="button" class="btn btn-primary" id="btn-save-cfg">' + ico('check', 16) + ' Simpan Semua Pengaturan</button></div>' +
-            '</div>' +
-            '<div class="card">' +
-              '<div class="card-head"><h2 class="card-title">Backup Penuh Database</h2></div>' +
-              '<p style="font-size:13.5px;color:var(--muted);margin-bottom:14px;">Unduh salinan lengkap seluruh catatan transaksi, daftar kontak, dan pengaturan keluarga sebagai arsip cadangan pribadi.</p>' +
-              '<div style="display:flex;flex-wrap:wrap;gap:10px;">' +
-                '<button type="button" class="btn btn-secondary" id="btn-backup-json">' + ico('download', 15) + ' Unduh Backup JSON (Lengkap)</button>' +
-                '<button type="button" class="btn btn-secondary" id="btn-backup-csv">' + ico('download', 15) + ' Unduh Semua Transaksi (CSV)</button>' +
-              '</div>' +
-            '</div>' +
+              '<div class="card">' +
+                '<div class="card-head"><h2 class="card-title">Backup Penuh Database (Admin)</h2></div>' +
+                '<p style="font-size:13.5px;color:var(--muted);margin-bottom:14px;">Unduh salinan lengkap seluruh catatan transaksi, daftar kontak, dan pengaturan keluarga sebagai arsip cadangan pribadi.</p>' +
+                '<div style="display:flex;flex-wrap:wrap;gap:10px;">' +
+                  '<button type="button" class="btn btn-secondary" id="btn-backup-json">' + ico('download', 15) + ' Unduh Backup JSON (Lengkap)</button>' +
+                  '<button type="button" class="btn btn-secondary" id="btn-backup-csv">' + ico('download', 15) + ' Unduh Semua Transaksi (CSV)</button>' +
+                '</div>' +
+              '</div>'
+            ) : '') +
           '</div>';
 
         ctx.nanti(function () {
-          var anggotaList = d.anggota.map(function (a) { return Object.assign({}, a); });
-          var temaState = Object.assign({}, tema);
-          var fotoTargetIdx = -1;
+          var temaState = Object.assign({}, temaSaya);
+          var fotoSayaB64 = '';
 
           ctx.el.querySelectorAll('#theme-swatches .theme-swatch').forEach(function (b) {
             b.onclick = function () {
               temaState.warna = b.getAttribute('data-warna');
               ctx.el.querySelectorAll('#theme-swatches .theme-swatch').forEach(function (x) { x.classList.remove('active'); });
               b.classList.add('active');
-              applyTheme(temaState);
+              applyTheme(temaState, me.id);
             };
           });
 
@@ -1053,10 +1059,55 @@
               temaState.mode = c.getAttribute('data-mode');
               ctx.el.querySelectorAll('#theme-mode .chip').forEach(function (x) { x.classList.remove('active'); });
               c.classList.add('active');
-              applyTheme(temaState);
+              applyTheme(temaState, me.id);
             };
           });
 
+          var inpFotoSaya = ctx.el.querySelector('#inp-foto-saya');
+          ctx.el.querySelector('#btn-foto-saya').onclick = function () { inpFotoSaya.value = ''; inpFotoSaya.click(); };
+          inpFotoSaya.onchange = function () {
+            if (inpFotoSaya.files && inpFotoSaya.files[0]) {
+              kompresGambar(inpFotoSaya.files[0]).then(function (b64) {
+                fotoSayaB64 = b64;
+                ctx.el.querySelector('#av-saya').innerHTML = '<img src="' + b64 + '" alt="Preview">';
+                Toast.show('Foto dipilih! Klik "Simpan Pengaturan Saya".', 'info');
+              });
+            }
+          };
+
+          ctx.el.querySelector('#btn-save-self').onclick = function () {
+            var namaBaru = ctx.el.querySelector('#inp-nama-saya').value.trim();
+            var pinBaru = ctx.el.querySelector('#pin-saya').value.trim();
+            if (pinBaru && pinBaru.length < 4) {
+              Toast.show('PIN pribadi minimal 4 digit.', 'err');
+              return;
+            }
+            var btn = ctx.el.querySelector('#btn-save-self');
+            btn.disabled = true; btn.textContent = 'Menyimpan...';
+            T('profil.saveSelf', { nama: namaBaru, tema: temaState, fotoBase64: fotoSayaB64, pinBaru: pinBaru }, {
+              sesudah: [['auth.boot', {}]]
+            }).then(function (res) {
+              applyTheme(temaState, me.id);
+              if (res.pinChanged) {
+                Sesi.berakhir('PIN pribadi Anda berhasil diubah. Silakan masuk dengan PIN baru.');
+              } else {
+                Q('auth.boot', {}).then(function (b) {
+                  Sesi.terapkanBoot(b);
+                  Toast.show('Pengaturan pribadi Anda tersimpan!', 'ok');
+                  App.renderShell();
+                  Router.muatUlang();
+                });
+              }
+            }, function (er) {
+              Toast.show(er.message, 'err');
+              btn.disabled = false; btn.innerHTML = ico('check', 16) + ' Simpan Pengaturan Saya';
+            });
+          };
+
+          if (!isAdmin) return;
+
+          var anggotaList = d.anggota.map(function (a) { return Object.assign({}, a); });
+          var fotoTargetIdx = -1;
           var inpFoto = ctx.el.querySelector('#inp-foto-profil');
           ctx.el.querySelectorAll('.up-foto-ang').forEach(function (b) {
             b.onclick = function () {
@@ -1072,7 +1123,7 @@
               anggotaList[fotoTargetIdx].fotoBase64 = b64;
               var av = ctx.el.querySelector('#ang-av-' + fotoTargetIdx);
               if (av) av.innerHTML = '<img src="' + b64 + '" alt="Preview">';
-              Toast.show('Foto dipilih! Klik "Simpan Semua Pengaturan" untuk menyimpan.', 'info');
+              Toast.show('Foto dipilih! Klik "Simpan Pengaturan Keluarga".', 'info');
             });
           };
 
@@ -1086,32 +1137,26 @@
           ctx.el.querySelectorAll('.rm-ang').forEach(function (b) {
             b.onclick = function () {
               anggotaList.splice(Number(b.getAttribute('data-idx')), 1);
-              saveAll();
+              saveAdmin();
             };
           });
           ctx.el.querySelector('#btn-add-ang').onclick = function () {
             var nm = ctx.el.querySelector('#new-ang-nama').value.trim();
             if (!nm) return;
-            anggotaList.push({ id: nm.toLowerCase().replace(/\W+/g, ''), nama: nm, role: ctx.el.querySelector('#new-ang-role').value });
-            saveAll();
+            anggotaList.push({ id: nm.toLowerCase().replace(/\W+/g, '') || ('u' + Date.now()), nama: nm, role: ctx.el.querySelector('#new-ang-role').value, tema: { warna: 'indigo', mode: 'light' } });
+            saveAdmin();
           };
-          ctx.el.querySelector('#btn-save-cfg').onclick = saveAll;
+          ctx.el.querySelector('#btn-save-cfg').onclick = saveAdmin;
 
-          function saveAll() {
+          function saveAdmin() {
             var kat = ctx.el.querySelector('#inp-kat').value.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
             var atas = ctx.el.querySelector('#inp-atas').value.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
-            var pinBaru = ctx.el.querySelector('#new-pin').value.trim();
-            if (pinBaru && pinBaru.length < 4) {
-              Toast.show('PIN baru minimal 4 digit.', 'err');
-              return;
-            }
-            T('pengaturan.save', { anggota: anggotaList, kategori: kat, atasNama: atas, tema: temaState, pinBaru: pinBaru }, {
-              sesudah: [['auth.boot', {}], ['pengaturan.get', {}]]
+            T('pengaturan.save', { anggota: anggotaList, kategori: kat, atasNama: atas }, {
+              sesudah: [['auth.boot', {}]]
             }).then(function () {
-              applyTheme(temaState);
-              Toast.show('Pengaturan disimpan!', 'ok');
-              if (pinBaru) { Sesi.berakhir('PIN diubah. Silakan masuk dengan PIN baru.'); }
-              else { App.renderShell(); Router.muatUlang(); }
+              Toast.show('Pengaturan keluarga disimpan!', 'ok');
+              App.renderShell();
+              Router.muatUlang();
             }, function (er) { Toast.show(er.message, 'err'); });
           }
 
@@ -1129,7 +1174,7 @@
           ctx.el.querySelector('#btn-backup-csv').onclick = function () {
             API.panggil('backup.all', {}).then(function (bk) {
               var rows = bk.transaksi || [];
-              var cols = ['ID_Transaksi', 'Tanggal', 'Arah', 'ID_Kontak', 'Nama_Pihak', 'Alamat_atau_Keterangan', 'Atas_Nama', 'Kategori_Acara', 'Jenis_Sumbangan', 'Nominal_Uang', 'Detail_Barang', 'Status_Balasan', 'Catatan', 'Link_Bukti', 'Dicatat_Oleh', 'Waktu_Input'];
+              var cols = ['ID_Transaksi', 'Tanggal', 'Arah', 'ID_Kontak', 'Nama_Pihak', 'Alamat', 'Keterangan_Pembeda', 'Atas_Nama', 'Kategori_Acara', 'Jenis_Sumbangan', 'Nominal_Uang', 'Detail_Barang', 'Status_Balasan', 'Catatan', 'Link_Bukti', 'Dicatat_Oleh', 'Waktu_Input'];
               var csv = '\uFEFF' + cols.join(',') + '\n' + rows.map(function (r) {
                 return cols.map(function (c) { return '"' + String(r[c] == null ? '' : r[c]).replace(/"/g, '""') + '"'; }).join(',');
               }).join('\n');
@@ -1230,13 +1275,13 @@
       renderPinDots();
 
       Q('auth.profil', {}).then(function (d) {
-        if (d && d.tema) applyTheme(d.tema);
         var list = (d && d.anggota) || [{ id: 'ayah', nama: 'Ayah', role: 'Admin' }, { id: 'ibu', nama: 'Ibu', role: 'Admin' }];
         var lastId = '';
         try { lastId = localStorage.getItem('sumbangin_last_profil') || ''; } catch (e) {}
         var defItem = list.filter(function (a) { return a.id === lastId; })[0] || list[0];
         selectedProfil = defItem.id;
         updateGreeting(defItem.nama);
+        applyTheme(defItem.tema, defItem.id);
 
         var wrap = document.getElementById('profil-wrap');
         if (!wrap) return;
@@ -1255,6 +1300,8 @@
           c.onclick = function () {
             selectedProfil = c.getAttribute('data-pid');
             var pnama = c.getAttribute('data-pname');
+            var item = list.filter(function (a) { return a.id === selectedProfil; })[0];
+            if (item) applyTheme(item.tema, item.id);
             try { localStorage.setItem('sumbangin_last_profil', selectedProfil); } catch (e) {}
             wrap.querySelectorAll('.profil-chip').forEach(function (x) { x.classList.remove('active'); });
             c.classList.add('active');
@@ -1343,11 +1390,9 @@
     },
 
     renderShell: function () {
-      var me = Sesi.me || { nama: 'Keluarga', role: 'Admin' };
+      var me = Sesi.me || { id: 'anon', nama: 'Keluarga', role: 'Admin' };
       var belum = (Sesi.boot && Sesi.boot.belumBalasCount) || 0;
-      if (Sesi.boot && Sesi.boot.pengaturan && Sesi.boot.pengaturan.tema) {
-        applyTheme(Sesi.boot.pengaturan.tema);
-      }
+      applyTheme(me.tema, me.id);
 
       document.getElementById('app').innerHTML =
         '<div class="shell">' +
@@ -1361,7 +1406,7 @@
                 '<a href="#/home" class="sb-link" data-nav="home">' + ico('home', 18) + ' Home</a>' +
                 '<a href="#/catat" class="sb-link" data-nav="catat">' + ico('plus', 18) + ' Catat</a>' +
                 '<a href="#/riwayat" class="sb-link" data-nav="riwayat">' + ico('history', 18) + ' Riwayat</a>' +
-                (me.role === 'Admin' ? '<a href="#/pengaturan" class="sb-link" data-nav="pengaturan">' + ico('settings', 18) + ' Pengaturan</a>' : '') +
+                '<a href="#/pengaturan" class="sb-link" data-nav="pengaturan">' + ico('settings', 18) + ' Pengaturan</a>' +
               '</nav>' +
             '</div>' +
             '<div class="sb-bottom">' +
@@ -1383,7 +1428,7 @@
             '<a href="#/home" class="m-nav-item" data-nav="home">' + ico('home', 20) + '<span>Home</span></a>' +
             '<a href="#/catat" class="m-nav-fab" aria-label="Catat">' + ico('plus', 24) + '</a>' +
             '<a href="#/riwayat" class="m-nav-item" data-nav="riwayat">' + ico('history', 20) + '<span>Riwayat</span></a>' +
-            (me.role === 'Admin' ? '<a href="#/pengaturan" class="m-nav-item" data-nav="pengaturan">' + ico('settings', 20) + '<span>Atur</span></a>' : '') +
+            '<a href="#/pengaturan" class="m-nav-item" data-nav="pengaturan">' + ico('settings', 20) + '<span>Atur</span></a>' +
           '</nav>' +
         '</div>';
 
@@ -1397,31 +1442,50 @@
         var html = '<div style="display:grid;gap:10px;">' +
           list.map(function (a) {
             var aktif = Sesi.me && Sesi.me.id === a.id;
-            return '<button type="button" class="profil-chip' + (aktif ? ' active' : '') + '" data-sw="' + esc(a.id) + '" style="flex-direction:row;justify-content:flex-start;gap:12px;padding:12px 14px;">' +
+            return '<button type="button" class="profil-chip' + (aktif ? ' active' : '') + '" data-sw="' + esc(a.id) + '" data-swnama="' + esc(a.nama) + '" style="flex-direction:row;justify-content:flex-start;gap:12px;padding:12px 14px;">' +
               '<div class="ang-avatar">' + avatarHtml(a) + '</div>' +
               '<div style="text-align:left;"><b>' + esc(a.nama) + '</b><div class="profil-role">' + esc(a.role || 'Anggota') + (aktif ? ' · Aktif' : '') + '</div></div>' +
             '</button>';
           }).join('') +
+          '<div id="sw-pin-box" style="display:none;gap:10px;padding-top:8px;border-top:1px solid var(--border);">' +
+            '<div class="field"><label id="sw-pin-lbl">Masukkan PIN profil</label><input class="input" type="password" inputmode="numeric" id="sw-pin-inp" placeholder="PIN..."></div>' +
+            '<div style="display:flex;justify-content:flex-end;gap:8px;"><button type="button" class="btn btn-primary btn-sm" id="sw-pin-go">Pindah Profil</button></div>' +
+          '</div>' +
         '</div>';
         Modal.open('Ganti Profil Pencatat', html);
+        var chosenId = '';
         document.querySelectorAll('[data-sw]').forEach(function (b) {
           b.onclick = function () {
             var pid = b.getAttribute('data-sw');
-            T('auth.switch', { profilId: pid }, { sesudah: [['auth.boot', {}]] }).then(function (res) {
-              Sesi.simpan(res.token || Sesi.token, res.me);
-              if (res.me) {
-                try { localStorage.setItem('sumbangin_last_profil', res.me.id); } catch (e) {}
-              }
-              Q('auth.boot', {}).then(function (boot) {
-                Sesi.terapkanBoot(boot);
-                Modal.close();
-                App.renderShell();
-                Router.tampilkan();
-                Toast.show('Profil aktif: ' + (res.me && res.me.nama), 'ok');
-              });
-            }, function (er) { Toast.show(er.message, 'err'); });
+            if (Sesi.me && Sesi.me.id === pid) { Modal.close(); return; }
+            chosenId = pid;
+            document.querySelectorAll('[data-sw]').forEach(function (x) { x.classList.remove('active'); });
+            b.classList.add('active');
+            document.getElementById('sw-pin-lbl').textContent = 'Masukkan PIN untuk ' + b.getAttribute('data-swnama');
+            var box = document.getElementById('sw-pin-box');
+            box.style.display = 'grid';
+            var inp = document.getElementById('sw-pin-inp');
+            inp.value = '';
+            inp.focus();
           };
         });
+        document.getElementById('sw-pin-go').onclick = function () {
+          var pin = document.getElementById('sw-pin-inp').value.trim();
+          if (!chosenId || !pin) { Toast.show('Masukkan PIN profil tujuan.', 'err'); return; }
+          T('auth.switch', { profilId: chosenId, pin: pin }, { sesudah: [['auth.boot', {}]] }).then(function (res) {
+            Sesi.simpan(res.token || Sesi.token, res.me);
+            if (res.me) {
+              try { localStorage.setItem('sumbangin_last_profil', res.me.id); } catch (e) {}
+            }
+            Q('auth.boot', {}).then(function (boot) {
+              Sesi.terapkanBoot(boot);
+              Modal.close();
+              App.renderShell();
+              Router.tampilkan();
+              Toast.show('Profil aktif: ' + (res.me && res.me.nama), 'ok');
+            });
+          }, function (er) { Toast.show(er.message, 'err'); });
+        };
       };
       document.getElementById('btn-switch-sb').onclick = openSwitch;
       document.getElementById('btn-switch-mob').onclick = openSwitch;

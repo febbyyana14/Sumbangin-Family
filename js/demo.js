@@ -14,10 +14,11 @@ window.DemoAPI = (function () {
     } catch (e) {}
 
     var db = {
+      pins: { ayah: DEMO_PIN, ibu: DEMO_PIN, ortu: DEMO_PIN },
       anggota: [
-        { id: 'ayah', nama: 'Ayah', role: 'Admin' },
-        { id: 'ibu', nama: 'Ibu', role: 'Admin' },
-        { id: 'ortu', nama: 'Orang Tua', role: 'Anggota' }
+        { id: 'ayah', nama: 'Ayah', role: 'Admin', tema: { warna: 'indigo', mode: 'light' } },
+        { id: 'ibu', nama: 'Ibu', role: 'Admin', tema: { warna: 'indigo', mode: 'light' } },
+        { id: 'ortu', nama: 'Orang Tua', role: 'Anggota', tema: { warna: 'indigo', mode: 'light' } }
       ],
       kategori: ['Pernikahan', 'Kelahiran', 'Khitanan', 'Takziah', 'Lainnya'],
       atasNama: ['Bapak/Ibu', 'Keluarga Kecil', 'Anak'],
@@ -55,18 +56,24 @@ window.DemoAPI = (function () {
       return { ok: true, data: { anggota: db.anggota, tema: db.tema || { warna: 'indigo', mode: 'light' }, appName: 'Sumbangin Family (Demo)' } };
     }
     if (action === 'auth.login') {
-      if (String(payload.pin || '') !== DEMO_PIN) {
-        return { ok: false, error: { code: 'VALIDATION', message: 'PIN salah. Untuk mode demo gunakan PIN: 123456' } };
+      var expectedPin = (db.pins && db.pins[payload.profilId]) || DEMO_PIN;
+      if (String(payload.pin || '') !== expectedPin) {
+        return { ok: false, error: { code: 'VALIDATION', message: 'PIN salah untuk profil ini. (Demo default: 123456)' } };
       }
       var pilih = db.anggota.filter(function (a) { return a.id === payload.profilId; })[0] || db.anggota[0];
       return { ok: true, data: { token: 'demo.' + pilih.id, me: pilih } };
     }
     if (action === 'auth.boot') {
       var bCount = db.tx.filter(function (r) { return r.Arah === 'Menerima' && r.Status_Balasan === 'Belum Dibalas'; }).length;
-      return { ok: true, data: { me: me, pengaturan: { anggota: db.anggota, kategori: db.kategori, atasNama: db.atasNama, tema: db.tema || { warna: 'indigo', mode: 'light' } }, belumBalasCount: bCount } };
+      return { ok: true, data: { me: me, pengaturan: { anggota: db.anggota, kategori: db.kategori, atasNama: db.atasNama }, belumBalasCount: bCount } };
     }
     if (action === 'auth.switch') {
-      var target = db.anggota.filter(function (a) { return a.id === payload.profilId; })[0] || db.anggota[0];
+      var target = db.anggota.filter(function (a) { return a.id === payload.profilId; })[0];
+      if (!target) return { ok: false, error: { code: 'NOT_FOUND', message: 'Profil tidak ditemukan.' } };
+      var targetPin = (db.pins && db.pins[target.id]) || DEMO_PIN;
+      if (String(payload.pin || '') !== targetPin) {
+        return { ok: false, error: { code: 'VALIDATION', message: 'PIN tidak sesuai untuk profil ' + target.nama + '.' } };
+      }
       return { ok: true, data: { token: 'demo.' + target.id, me: target } };
     }
     if (action === 'dash.data') {
@@ -204,6 +211,24 @@ window.DemoAPI = (function () {
       if (payload.tema) db.tema = payload.tema;
       saveDb(db);
       return { ok: true, data: { saved: true } };
+    }
+    if (action === 'profil.saveSelf') {
+      db.anggota = db.anggota.map(function (a) {
+        if (a.id !== me.id) return a;
+        var copy = Object.assign({}, a);
+        if (payload.tema) copy.tema = payload.tema;
+        if (payload.fotoBase64) copy.fotoUrl = payload.fotoBase64;
+        if (payload.nama) copy.nama = payload.nama;
+        return copy;
+      });
+      var pinChanged = false;
+      if (payload.pinBaru && String(payload.pinBaru).trim().length >= 4) {
+        if (!db.pins) db.pins = {};
+        db.pins[me.id] = String(payload.pinBaru).trim();
+        pinChanged = true;
+      }
+      saveDb(db);
+      return { ok: true, data: { saved: true, pinChanged: pinChanged } };
     }
     if (action === 'backup.all') {
       return { ok: true, data: { exportedAt: new Date().toISOString(), appVersion: '1.0.0-demo', transaksi: db.tx, kontak: db.kontak, pengaturan: { anggota: db.anggota, kategori: db.kategori, atasNama: db.atasNama, tema: db.tema || { warna: 'indigo', mode: 'light' } } } };
