@@ -46,6 +46,27 @@
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   }
 
+  function applyTheme(tema) {
+    if (!tema) {
+      try { tema = JSON.parse(localStorage.getItem('sumbangin_tema') || 'null'); } catch (e) {}
+    }
+    tema = tema || { warna: 'indigo', mode: 'light' };
+    var root = document.documentElement;
+    if (tema.warna && tema.warna !== 'indigo') root.setAttribute('data-accent', tema.warna);
+    else root.removeAttribute('data-accent');
+    if (tema.mode === 'dark') root.setAttribute('data-theme', 'dark');
+    else root.removeAttribute('data-theme');
+    try { localStorage.setItem('sumbangin_tema', JSON.stringify(tema)); } catch (e) {}
+  }
+
+  function avatarHtml(a) {
+    var src = (a && (a.fotoBase64 || a.fotoUrl)) || '';
+    if (src) return '<img src="' + esc(src) + '" alt="' + esc((a && a.nama) || 'Profil') + '">';
+    return esc(((a && a.nama) || 'K').charAt(0).toUpperCase());
+  }
+
+  applyTheme();
+
   // ============================================
   // 2. TOAST & MODAL
   // ============================================
@@ -689,7 +710,7 @@
               return;
             }
 
-            box.innerHTML =
+            var desktopTable =
               '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Tanggal</th><th>Kontak</th><th>Arah & Acara</th><th>Atas Nama</th><th>Nominal / Barang</th><th>Status</th><th class="no-print">Aksi</th></tr></thead><tbody>' +
               filtered.map(function (t) {
                 var stBadge = t.Status_Balasan === 'Belum Dibalas'
@@ -710,6 +731,39 @@
                 '</tr>';
               }).join('') +
               '</tbody></table></div>';
+
+            var mobileCards =
+              '<div class="riwayat-cards">' +
+              filtered.map(function (t) {
+                var isBeri = t.Arah === 'Memberi';
+                var stBadge = t.Status_Balasan === 'Belum Dibalas'
+                  ? '<span class="badge badge-warn">Belum Dibalas</span>'
+                  : (t.Status_Balasan === 'Sudah Dibalas' ? '<span class="badge badge-ok">Sudah Dibalas</span>' : '');
+                return '<div class="r-card">' +
+                  '<div class="r-card-top">' +
+                    '<div><a href="javascript:void(0)" class="lnk-kontak" data-id="' + esc(t.ID_Kontak) + '" data-nama="' + esc(t.Nama_Pihak) + '" style="font-weight:800;font-size:15px;color:var(--primary);">' + esc(t.Nama_Pihak) + '</a>' +
+                      (t.Alamat_atau_Keterangan ? '<div style="font-size:12px;color:var(--muted);">' + esc(t.Alamat_atau_Keterangan) + '</div>' : '') +
+                    '</div>' +
+                    '<div class="num-tab" style="font-weight:800;font-size:14.5px;color:' + (isBeri ? 'var(--coral)' : 'var(--success)') + ';">' +
+                      (Number(t.Nominal_Uang) > 0 ? (isBeri ? '- ' : '+ ') + rp(t.Nominal_Uang) : esc(t.Jenis_Sumbangan)) +
+                    '</div>' +
+                  '</div>' +
+                  '<div class="r-card-mid">' +
+                    '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;"><span class="badge ' + (isBeri ? 'badge-beri' : 'badge-terima') + '">' + esc(t.Arah) + '</span><span class="badge badge-neutral">' + esc(t.Kategori_Acara) + '</span>' + stBadge + '</div>' +
+                  '</div>' +
+                  (t.Detail_Barang ? '<div style="font-size:12.5px;color:var(--muted);">Barang: ' + esc(t.Detail_Barang) + '</div>' : '') +
+                  '<div class="r-card-foot">' +
+                    '<span>' + esc(t.Tanggal) + ' · ' + esc(t.Atas_Nama) + ' (' + esc(t.Dicatat_Oleh) + ')</span>' +
+                    '<div class="no-print" style="display:flex;gap:6px;">' +
+                      '<a href="#/catat?id=' + encodeURIComponent(t.ID_Transaksi) + '" class="btn-icon btn-secondary" style="display:inline-grid;place-items:center;" title="Edit">' + ico('edit', 14) + '</a>' +
+                      (isAdmin ? '<button class="btn-icon btn-secondary btn-del" data-del="' + esc(t.ID_Transaksi) + '" style="color:var(--danger);" title="Hapus">' + ico('trash', 14) + '</button>' : '') +
+                    '</div>' +
+                  '</div>' +
+                '</div>';
+              }).join('') +
+              '</div>';
+
+            box.innerHTML = desktopTable + mobileCards;
 
             box.querySelectorAll('.lnk-kontak').forEach(function (a) {
               a.onclick = function () { bukaModalKontak(a.getAttribute('data-id'), a.getAttribute('data-nama')); };
@@ -762,34 +816,110 @@
           return;
         }
 
+        var tema = d.tema || { warna: 'indigo', mode: 'light' };
+        var THEME_COLORS = [
+          { id: 'indigo', nama: 'Royal Indigo', hex: '#3F47D6' },
+          { id: 'emerald', nama: 'Emerald', hex: '#059669' },
+          { id: 'ocean', nama: 'Ocean Blue', hex: '#0284C7' },
+          { id: 'rose', nama: 'Rose Coral', hex: '#E11D48' },
+          { id: 'amber', nama: 'Amber Gold', hex: '#D97706' }
+        ];
+
         ctx.el.innerHTML =
           '<div style="display:grid;gap:20px;max-width:760px;margin:0 auto;">' +
             '<div class="card">' +
-              '<div class="card-head"><h2 class="card-title">Anggota Keluarga & Keamanan PIN</h2></div>' +
-              '<div id="list-anggota" style="display:grid;gap:8px;margin-bottom:14px;">' +
+              '<div class="card-head"><h2 class="card-title">Warna Tema &amp; Mode Tampilan</h2></div>' +
+              '<div class="field" style="margin-bottom:14px;"><label>Pilih Warna Utama</label><div class="theme-swatches" id="theme-swatches">' +
+                THEME_COLORS.map(function (c) {
+                  return '<button type="button" class="theme-swatch' + (tema.warna === c.id ? ' active' : '') + '" data-warna="' + c.id + '"><span class="swatch-dot" style="background:' + c.hex + ';"></span>' + c.nama + '</button>';
+                }).join('') +
+              '</div></div>' +
+              '<div class="field"><label>Mode Layar</label><div class="chip-group" id="theme-mode">' +
+                '<button type="button" class="chip' + (tema.mode !== 'dark' ? ' active' : '') + '" data-mode="light">☀️ Terang</button>' +
+                '<button type="button" class="chip' + (tema.mode === 'dark' ? ' active' : '') + '" data-mode="dark">🌙 Gelap (Dark Mode)</button>' +
+              '</div></div>' +
+            '</div>' +
+            '<div class="card">' +
+              '<div class="card-head"><h2 class="card-title">Anggota Keluarga, Foto Profil &amp; PIN</h2></div>' +
+              '<input type="file" id="inp-foto-profil" accept="image/*" style="display:none;">' +
+              '<div id="list-anggota" style="display:grid;gap:10px;margin-bottom:14px;">' +
                 d.anggota.map(function (a, i) {
-                  return '<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border:1px solid var(--border);border-radius:12px;">' +
-                    '<div><b>' + esc(a.nama) + '</b> <span class="badge ' + (a.role === 'Admin' ? 'badge-terima' : 'badge-neutral') + '">' + esc(a.role) + '</span></div>' +
-                    (d.anggota.length > 1 ? '<button class="btn-icon btn-secondary rm-ang" data-idx="' + i + '" style="color:var(--danger);">' + ico('trash', 14) + '</button>' : '') +
+                  return '<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border:1px solid var(--border);border-radius:14px;gap:10px;">' +
+                    '<div style="display:flex;align-items:center;gap:12px;">' +
+                      '<div class="ang-avatar" id="ang-av-' + i + '">' + avatarHtml(a) + '</div>' +
+                      '<div><b>' + esc(a.nama) + '</b> <span class="badge ' + (a.role === 'Admin' ? 'badge-terima' : 'badge-neutral') + '">' + esc(a.role) + '</span></div>' +
+                    '</div>' +
+                    '<div style="display:flex;gap:6px;">' +
+                      '<button type="button" class="btn btn-secondary btn-sm up-foto-ang" data-idx="' + i + '">' + ico('camera', 14) + ' Foto</button>' +
+                      (d.anggota.length > 1 ? '<button type="button" class="btn-icon btn-secondary rm-ang" data-idx="' + i + '" style="color:var(--danger);">' + ico('trash', 14) + '</button>' : '') +
+                    '</div>' +
                   '</div>';
                 }).join('') +
               '</div>' +
               '<div class="form-grid" style="margin-bottom:16px;">' +
                 '<input class="input" id="new-ang-nama" placeholder="Nama anggota baru (misal: Kakak)">' +
-                '<div style="display:flex;gap:8px;"><select class="select" id="new-ang-role"><option value="Anggota">Anggota</option><option value="Admin">Admin</option></select><button class="btn btn-secondary" id="btn-add-ang">' + ico('plus', 15) + ' Tambah</button></div>' +
+                '<div style="display:flex;gap:8px;"><select class="select" id="new-ang-role"><option value="Anggota">Anggota</option><option value="Admin">Admin</option></select><button type="button" class="btn btn-secondary" id="btn-add-ang">' + ico('plus', 15) + ' Tambah</button></div>' +
               '</div>' +
               '<div class="field"><label>Ubah PIN Keluarga (Opsional, minimal 4 digit)</label><input class="input" type="password" id="new-pin" placeholder="Kosongkan jika tidak ingin mengubah PIN"></div>' +
             '</div>' +
             '<div class="card">' +
-              '<div class="card-head"><h2 class="card-title">Kategori Acara & Opsi "Atas Nama"</h2></div>' +
+              '<div class="card-head"><h2 class="card-title">Kategori Acara &amp; Opsi "Atas Nama"</h2></div>' +
               '<div class="field" style="margin-bottom:14px;"><label>Kategori Acara (pisahkan dengan koma)</label><input class="input" id="inp-kat" value="' + esc(d.kategori.join(', ')) + '"></div>' +
               '<div class="field" style="margin-bottom:16px;"><label>Opsi Atas Nama (pisahkan dengan koma)</label><input class="input" id="inp-atas" value="' + esc(d.atasNama.join(', ')) + '"></div>' +
-              '<div style="display:flex;justify-content:flex-end;"><button class="btn btn-primary" id="btn-save-cfg">' + ico('check', 16) + ' Simpan Pengaturan</button></div>' +
+              '<div style="display:flex;justify-content:flex-end;"><button type="button" class="btn btn-primary" id="btn-save-cfg">' + ico('check', 16) + ' Simpan Semua Pengaturan</button></div>' +
+            '</div>' +
+            '<div class="card">' +
+              '<div class="card-head"><h2 class="card-title">Backup Penuh Database</h2></div>' +
+              '<p style="font-size:13.5px;color:var(--muted);margin-bottom:14px;">Unduh salinan lengkap seluruh catatan transaksi, daftar kontak, dan pengaturan keluarga sebagai arsip cadangan pribadi.</p>' +
+              '<div style="display:flex;flex-wrap:wrap;gap:10px;">' +
+                '<button type="button" class="btn btn-secondary" id="btn-backup-json">' + ico('download', 15) + ' Unduh Backup JSON (Lengkap)</button>' +
+                '<button type="button" class="btn btn-secondary" id="btn-backup-csv">' + ico('download', 15) + ' Unduh Semua Transaksi (CSV)</button>' +
+              '</div>' +
             '</div>' +
           '</div>';
 
         ctx.nanti(function () {
-          var anggotaList = d.anggota.slice();
+          var anggotaList = d.anggota.map(function (a) { return Object.assign({}, a); });
+          var temaState = Object.assign({}, tema);
+          var fotoTargetIdx = -1;
+
+          ctx.el.querySelectorAll('#theme-swatches .theme-swatch').forEach(function (b) {
+            b.onclick = function () {
+              temaState.warna = b.getAttribute('data-warna');
+              ctx.el.querySelectorAll('#theme-swatches .theme-swatch').forEach(function (x) { x.classList.remove('active'); });
+              b.classList.add('active');
+              applyTheme(temaState);
+            };
+          });
+
+          ctx.el.querySelectorAll('#theme-mode .chip').forEach(function (c) {
+            c.onclick = function () {
+              temaState.mode = c.getAttribute('data-mode');
+              ctx.el.querySelectorAll('#theme-mode .chip').forEach(function (x) { x.classList.remove('active'); });
+              c.classList.add('active');
+              applyTheme(temaState);
+            };
+          });
+
+          var inpFoto = ctx.el.querySelector('#inp-foto-profil');
+          ctx.el.querySelectorAll('.up-foto-ang').forEach(function (b) {
+            b.onclick = function () {
+              fotoTargetIdx = Number(b.getAttribute('data-idx'));
+              inpFoto.value = '';
+              inpFoto.click();
+            };
+          });
+
+          inpFoto.onchange = function () {
+            if (fotoTargetIdx < 0 || !inpFoto.files || !inpFoto.files[0]) return;
+            kompresGambar(inpFoto.files[0]).then(function (b64) {
+              anggotaList[fotoTargetIdx].fotoBase64 = b64;
+              var av = ctx.el.querySelector('#ang-av-' + fotoTargetIdx);
+              if (av) av.innerHTML = '<img src="' + b64 + '" alt="Preview">';
+              Toast.show('Foto dipilih! Klik "Simpan Semua Pengaturan" untuk menyimpan.', 'info');
+            });
+          };
+
           ctx.el.querySelectorAll('.rm-ang').forEach(function (b) {
             b.onclick = function () {
               anggotaList.splice(Number(b.getAttribute('data-idx')), 1);
@@ -808,14 +938,42 @@
             var kat = ctx.el.querySelector('#inp-kat').value.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
             var atas = ctx.el.querySelector('#inp-atas').value.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
             var pinBaru = ctx.el.querySelector('#new-pin').value.trim();
-            T('pengaturan.save', { anggota: anggotaList, kategori: kat, atasNama: atas, pinBaru: pinBaru }, {
+            T('pengaturan.save', { anggota: anggotaList, kategori: kat, atasNama: atas, tema: temaState, pinBaru: pinBaru }, {
               sesudah: [['auth.boot', {}], ['pengaturan.get', {}]]
             }).then(function () {
+              applyTheme(temaState);
               Toast.show('Pengaturan disimpan!', 'ok');
               if (pinBaru) { Sesi.berakhir('PIN diubah. Silakan masuk dengan PIN baru.'); }
-              else Router.muatUlang();
+              else { App.renderShell(); Router.muatUlang(); }
             }, function (er) { Toast.show(er.message, 'err'); });
           }
+
+          ctx.el.querySelector('#btn-backup-json').onclick = function () {
+            API.panggil('backup.all', {}).then(function (bk) {
+              var blob = new Blob([JSON.stringify(bk, null, 2)], { type: 'application/json;charset=utf-8;' });
+              var url = URL.createObjectURL(blob);
+              var a = document.createElement('a');
+              a.href = url; a.download = 'Backup_Sumbangin_' + todayStr() + '.json';
+              a.click(); URL.revokeObjectURL(url);
+              Toast.show('Backup JSON berhasil diunduh', 'ok');
+            }, function (er) { Toast.show(er.message, 'err'); });
+          };
+
+          ctx.el.querySelector('#btn-backup-csv').onclick = function () {
+            API.panggil('backup.all', {}).then(function (bk) {
+              var rows = bk.transaksi || [];
+              var cols = ['ID_Transaksi', 'Tanggal', 'Arah', 'ID_Kontak', 'Nama_Pihak', 'Alamat_atau_Keterangan', 'Atas_Nama', 'Kategori_Acara', 'Jenis_Sumbangan', 'Nominal_Uang', 'Detail_Barang', 'Status_Balasan', 'Catatan', 'Link_Bukti', 'Dicatat_Oleh', 'Waktu_Input'];
+              var csv = '\uFEFF' + cols.join(',') + '\n' + rows.map(function (r) {
+                return cols.map(function (c) { return '"' + String(r[c] == null ? '' : r[c]).replace(/"/g, '""') + '"'; }).join(',');
+              }).join('\n');
+              var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+              var url = URL.createObjectURL(blob);
+              var a = document.createElement('a');
+              a.href = url; a.download = 'Backup_Transaksi_Sumbangin_' + todayStr() + '.csv';
+              a.click(); URL.revokeObjectURL(url);
+              Toast.show('Backup CSV berhasil diunduh', 'ok');
+            }, function (er) { Toast.show(er.message, 'err'); });
+          };
         });
       });
     }
@@ -905,6 +1063,7 @@
       renderPinDots();
 
       Q('auth.profil', {}).then(function (d) {
+        if (d && d.tema) applyTheme(d.tema);
         var list = (d && d.anggota) || [{ id: 'ayah', nama: 'Ayah', role: 'Admin' }, { id: 'ibu', nama: 'Ibu', role: 'Admin' }];
         var lastId = '';
         try { lastId = localStorage.getItem('sumbangin_last_profil') || ''; } catch (e) {}
@@ -920,7 +1079,7 @@
             var isAct = a.id === selectedProfil;
             return '<button type="button" class="profil-chip' + (isAct ? ' active' : '') + '" data-pid="' + esc(a.id) + '" data-pname="' + esc(a.nama) + '">' +
               '<span class="profil-check">✓</span>' +
-              '<div class="profil-avatar" style="background:' + bg + ';">' + esc(a.nama.charAt(0).toUpperCase()) + '</div>' +
+              '<div class="profil-avatar" style="background:' + bg + ';">' + avatarHtml(a) + '</div>' +
               '<b>' + esc(a.nama) + '</b>' +
               '<span class="profil-role">' + esc(a.role || 'Anggota') + '</span>' +
             '</button>';
@@ -1020,13 +1179,16 @@
     renderShell: function () {
       var me = Sesi.me || { nama: 'Keluarga', role: 'Admin' };
       var belum = (Sesi.boot && Sesi.boot.belumBalasCount) || 0;
+      if (Sesi.boot && Sesi.boot.pengaturan && Sesi.boot.pengaturan.tema) {
+        applyTheme(Sesi.boot.pengaturan.tema);
+      }
 
       document.getElementById('app').innerHTML =
         '<div class="shell">' +
           '<aside class="sidebar">' +
             '<div>' +
               '<div class="sb-user">' +
-                '<div class="sb-avatar">' + esc(me.nama.charAt(0).toUpperCase()) + '</div>' +
+                '<div class="sb-avatar">' + avatarHtml(me) + '</div>' +
                 '<div class="sb-user-info"><b>' + esc(me.nama) + '</b><span>' + esc(me.role) + (API.isDemo() ? ' · Demo' : '') + '</span></div>' +
               '</div>' +
               '<nav class="sb-nav">' +

@@ -52,7 +52,7 @@ window.DemoAPI = (function () {
     }
 
     if (action === 'auth.profil') {
-      return { ok: true, data: { anggota: db.anggota, appName: 'Sumbangin Family (Demo)' } };
+      return { ok: true, data: { anggota: db.anggota, tema: db.tema || { warna: 'indigo', mode: 'light' }, appName: 'Sumbangin Family (Demo)' } };
     }
     if (action === 'auth.login') {
       if (String(payload.pin || '') !== DEMO_PIN) {
@@ -63,7 +63,7 @@ window.DemoAPI = (function () {
     }
     if (action === 'auth.boot') {
       var bCount = db.tx.filter(function (r) { return r.Arah === 'Menerima' && r.Status_Balasan === 'Belum Dibalas'; }).length;
-      return { ok: true, data: { me: me, pengaturan: { anggota: db.anggota, kategori: db.kategori, atasNama: db.atasNama }, belumBalasCount: bCount } };
+      return { ok: true, data: { me: me, pengaturan: { anggota: db.anggota, kategori: db.kategori, atasNama: db.atasNama, tema: db.tema || { warna: 'indigo', mode: 'light' } }, belumBalasCount: bCount } };
     }
     if (action === 'dash.data') {
       var tahun = String(payload.tahun || new Date().getFullYear());
@@ -180,14 +180,24 @@ window.DemoAPI = (function () {
       return { ok: true, data: { deleted: payload.ID_Transaksi } };
     }
     if (action === 'pengaturan.get') {
-      return { ok: true, data: { anggota: db.anggota, kategori: db.kategori, atasNama: db.atasNama } };
+      return { ok: true, data: { anggota: db.anggota, kategori: db.kategori, atasNama: db.atasNama, tema: db.tema || { warna: 'indigo', mode: 'light' } } };
     }
     if (action === 'pengaturan.save') {
-      if (payload.anggota) db.anggota = payload.anggota;
+      if (payload.anggota) {
+        db.anggota = payload.anggota.map(function (a) {
+          var copy = Object.assign({}, a);
+          if (copy.fotoBase64) { copy.fotoUrl = copy.fotoBase64; delete copy.fotoBase64; }
+          return copy;
+        });
+      }
       if (payload.kategori) db.kategori = payload.kategori;
       if (payload.atasNama) db.atasNama = payload.atasNama;
+      if (payload.tema) db.tema = payload.tema;
       saveDb(db);
       return { ok: true, data: { saved: true } };
+    }
+    if (action === 'backup.all') {
+      return { ok: true, data: { exportedAt: new Date().toISOString(), appVersion: '1.0.0-demo', transaksi: db.tx, kontak: db.kontak, pengaturan: { anggota: db.anggota, kategori: db.kategori, atasNama: db.atasNama, tema: db.tema || { warna: 'indigo', mode: 'light' } } } };
     }
     return { ok: false, error: { code: 'NOT_FOUND', message: 'Aksi tidak dikenal.' } };
   }
