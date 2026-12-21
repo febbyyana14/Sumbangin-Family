@@ -366,15 +366,46 @@
               '</div>' +
             '</div>' +
             '<div class="dash-col">' +
-              '<div class="hero-card">' +
-                '<div class="hero-top"><span>Ringkasan Bulan Ini</span><span>' + esc(d.bulan + '/' + d.tahun) + '</span></div>' +
-                '<div class="hero-stats">' +
-                  '<div class="hero-stat"><small>Total Memberi</small><b class="num-tab">' + rp(d.totBulan.memberi) + '</b></div>' +
-                  '<div class="hero-stat"><small>Total Menerima</small><b class="num-tab">' + rp(d.totBulan.menerima) + '</b></div>' +
+              '<div class="hero-slider-wrap">' +
+                '<div class="hero-slider" id="hero-slider">' +
+                  '<div class="hero-card">' +
+                    '<div class="hero-top"><span>Ringkasan Bulan Ini</span><span>' + esc(d.bulan + '/' + d.tahun) + '</span></div>' +
+                    '<div class="hero-stats">' +
+                      '<div class="hero-stat"><small>Total Memberi</small><b class="num-tab">' + rp(d.totBulan.memberi) + '</b></div>' +
+                      '<div class="hero-stat"><small>Total Menerima</small><b class="num-tab">' + rp(d.totBulan.menerima) + '</b></div>' +
+                    '</div>' +
+                    '<div style="display:flex;justify-content:space-between;font-size:12px;opacity:0.9;border-top:1px solid rgba(255,255,255,0.2);padding-top:10px;position:relative;z-index:1;">' +
+                      '<span>Barang Bulan Ini: <b>' + (d.totBulan.barangMemberi + d.totBulan.barangMenerima) + 'x</b></span>' +
+                      '<span>Geser untuk lihat tahun →</span>' +
+                    '</div>' +
+                  '</div>' +
+                  '<div class="hero-card slide-2">' +
+                    '<div class="hero-top"><span>Ringkasan Tahun ' + esc(d.tahun) + '</span><span>Tahunan</span></div>' +
+                    '<div class="hero-stats">' +
+                      '<div class="hero-stat"><small>Memberi Setahun</small><b class="num-tab">' + rp(d.totTahun.memberi) + '</b></div>' +
+                      '<div class="hero-stat"><small>Menerima Setahun</small><b class="num-tab">' + rp(d.totTahun.menerima) + '</b></div>' +
+                    '</div>' +
+                    '<div style="display:flex;justify-content:space-between;font-size:12px;opacity:0.9;border-top:1px solid rgba(255,255,255,0.2);padding-top:10px;position:relative;z-index:1;">' +
+                      '<span>Selisih: <b class="num-tab">' + rp(d.totTahun.menerima - d.totTahun.memberi) + '</b></span>' +
+                      '<span>← Geser →</span>' +
+                    '</div>' +
+                  '</div>' +
+                  '<div class="hero-card slide-3">' +
+                    '<div class="hero-top"><span>Sumbangan Barang &amp; Balasan</span><span>' + esc(d.bulan + '/' + d.tahun) + '</span></div>' +
+                    '<div class="hero-stats">' +
+                      '<div class="hero-stat"><small>Barang Memberi</small><b class="num-tab">' + d.totBulan.barangMemberi + 'x</b></div>' +
+                      '<div class="hero-stat"><small>Barang Menerima</small><b class="num-tab">' + d.totBulan.barangMenerima + 'x</b></div>' +
+                    '</div>' +
+                    '<div style="display:flex;justify-content:space-between;font-size:12px;opacity:0.9;border-top:1px solid rgba(255,255,255,0.2);padding-top:10px;position:relative;z-index:1;">' +
+                      '<span>Perlu Dibalas: <b>' + (d.belumBalas ? d.belumBalas.length : 0) + ' Kontak</b></span>' +
+                      '<span>← Geser</span>' +
+                    '</div>' +
+                  '</div>' +
                 '</div>' +
-                '<div style="display:flex;justify-content:space-between;font-size:12px;opacity:0.9;border-top:1px solid rgba(255,255,255,0.2);padding-top:10px;position:relative;z-index:1;">' +
-                  '<span>Tahun ' + esc(d.tahun) + ' Memberi: <b>' + rp(d.totTahun.memberi) + '</b></span>' +
-                  '<span>Barang: <b>' + (d.totBulan.barangMemberi + d.totBulan.barangMenerima) + 'x</b></span>' +
+                '<div class="hero-dots" id="hero-dots">' +
+                  '<button type="button" class="hero-dot active" data-slide="0" aria-label="Slide 1"></button>' +
+                  '<button type="button" class="hero-dot" data-slide="1" aria-label="Slide 2"></button>' +
+                  '<button type="button" class="hero-dot" data-slide="2" aria-label="Slide 3"></button>' +
                 '</div>' +
               '</div>' +
               (d.belumBalas && d.belumBalas.length ? (
@@ -418,6 +449,21 @@
         ctx.el.innerHTML = html;
 
         ctx.nanti(function () {
+          var slider = ctx.el.querySelector('#hero-slider');
+          var dots = ctx.el.querySelectorAll('#hero-dots .hero-dot');
+          if (slider && dots.length) {
+            slider.addEventListener('scroll', function () {
+              var idx = Math.round(slider.scrollLeft / Math.max(1, slider.clientWidth));
+              dots.forEach(function (dt, i) { dt.classList.toggle('active', i === idx); });
+            }, { passive: true });
+            dots.forEach(function (dt) {
+              dt.onclick = function () {
+                var idx = Number(dt.getAttribute('data-slide'));
+                slider.scrollTo({ left: idx * slider.clientWidth, behavior: 'smooth' });
+              };
+            });
+          }
+
           Charts.renderBarChart(ctx.el.querySelector('#bar-chart-box'), d.bulanan);
           Charts.renderDonutChart(ctx.el.querySelector('#donut-chart-box'), ctx.el.querySelector('#donut-legend-box'), d.kategori);
 
