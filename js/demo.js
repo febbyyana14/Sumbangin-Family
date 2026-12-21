@@ -22,17 +22,17 @@ window.DemoAPI = (function () {
       kategori: ['Pernikahan', 'Kelahiran', 'Khitanan', 'Takziah', 'Lainnya'],
       atasNama: ['Bapak/Ibu', 'Keluarga Kecil', 'Anak'],
       kontak: [
-        { ID_Kontak: 'KNT-001', Nama_Pihak: 'Pak Budi', Alamat_atau_Keterangan: 'RT 02', Terakhir_Interaksi: '2026-12-18' },
-        { ID_Kontak: 'KNT-002', Nama_Pihak: 'Pak Budi', Alamat_atau_Keterangan: 'Teman Kantor', Terakhir_Interaksi: '2026-11-10' },
-        { ID_Kontak: 'KNT-003', Nama_Pihak: 'Bu Siti Aminah', Alamat_atau_Keterangan: 'Blok C4', Terakhir_Interaksi: '2026-12-12' },
-        { ID_Kontak: 'KNT-004', Nama_Pihak: 'Mas Andi', Alamat_atau_Keterangan: 'Sepupu Surabaya', Terakhir_Interaksi: '2026-10-05' }
+        { ID_Kontak: 'KNT-001', Nama_Pihak: 'Pak Budi', Alamat: 'Jl. Melati RT 02', Keterangan_Pembeda: 'Tetangga', Terakhir_Interaksi: '2026-12-18' },
+        { ID_Kontak: 'KNT-002', Nama_Pihak: 'Pak Budi', Alamat: 'Jl. Sudirman', Keterangan_Pembeda: 'Teman Kantor', Terakhir_Interaksi: '2026-11-10' },
+        { ID_Kontak: 'KNT-003', Nama_Pihak: 'Bu Siti Aminah', Alamat: 'Perum Blok C4', Keterangan_Pembeda: 'Tetangga', Terakhir_Interaksi: '2026-12-12' },
+        { ID_Kontak: 'KNT-004', Nama_Pihak: 'Mas Andi', Alamat: 'Surabaya', Keterangan_Pembeda: 'Sepupu', Terakhir_Interaksi: '2026-10-05' }
       ],
       tx: [
-        { ID_Transaksi: 'TX-20261218-01', Tanggal: '2026-12-18', Arah: 'Memberi', ID_Kontak: 'KNT-001', Nama_Pihak: 'Pak Budi', Alamat_atau_Keterangan: 'RT 02', Atas_Nama: 'Keluarga Kecil', Kategori_Acara: 'Pernikahan', Jenis_Sumbangan: 'Uang', Nominal_Uang: 250000, Detail_Barang: '', Status_Balasan: '-', Catatan: 'Resepsi anak pertama', Link_Bukti: '', Dicatat_Oleh: 'Ibu', Waktu_Input: '2026-12-18 10:15:00' },
-        { ID_Transaksi: 'TX-20261212-02', Tanggal: '2026-12-12', Arah: 'Menerima', ID_Kontak: 'KNT-003', Nama_Pihak: 'Bu Siti Aminah', Alamat_atau_Keterangan: 'Blok C4', Atas_Nama: 'Keluarga Kecil', Kategori_Acara: 'Kelahiran', Jenis_Sumbangan: 'Uang & Barang', Nominal_Uang: 150000, Detail_Barang: 'Perlengkapan bayi + susu', Status_Balasan: 'Belum Dibalas', Catatan: 'Jenguk adik', Link_Bukti: '', Dicatat_Oleh: 'Ayah', Waktu_Input: '2026-12-12 16:40:00' },
-        { ID_Transaksi: 'TX-20261110-03', Tanggal: '2026-11-10', Arah: 'Menerima', ID_Kontak: 'KNT-002', Nama_Pihak: 'Pak Budi', Alamat_atau_Keterangan: 'Teman Kantor', Atas_Nama: 'Keluarga Kecil', Kategori_Acara: 'Khitanan', Jenis_Sumbangan: 'Uang', Nominal_Uang: 300000, Detail_Barang: '', Status_Balasan: 'Belum Dibalas', Catatan: 'Transfer BCA', Link_Bukti: '', Dicatat_Oleh: 'Ayah', Waktu_Input: '2026-11-10 09:20:00' },
-        { ID_Transaksi: 'TX-20261005-04', Tanggal: '2026-10-05', Arah: 'Memberi', ID_Kontak: 'KNT-004', Nama_Pihak: 'Mas Andi', Alamat_atau_Keterangan: 'Sepupu Surabaya', Atas_Nama: 'Bapak/Ibu', Kategori_Acara: 'Takziah', Jenis_Sumbangan: 'Uang', Nominal_Uang: 500000, Detail_Barang: '', Status_Balasan: '-', Catatan: 'Titip lewat transfer', Link_Bukti: '', Dicatat_Oleh: 'Orang Tua', Waktu_Input: '2026-10-05 14:00:00' },
-        { ID_Transaksi: 'TX-20260914-05', Tanggal: '2026-09-14', Arah: 'Memberi', ID_Kontak: 'KNT-001', Nama_Pihak: 'Pak Budi', Alamat_atau_Keterangan: 'RT 02', Atas_Nama: 'Keluarga Kecil', Kategori_Acara: 'Takziah', Jenis_Sumbangan: 'Barang/Sembako', Nominal_Uang: 0, Detail_Barang: 'Beras 10kg + Gula 2kg + Teh', Status_Balasan: '-', Catatan: '', Link_Bukti: '', Dicatat_Oleh: 'Ibu', Waktu_Input: '2026-09-14 08:30:00' }
+        { ID_Transaksi: 'TX-20261218-01', Tanggal: '2026-12-18', Arah: 'Memberi', ID_Kontak: 'KNT-001', Nama_Pihak: 'Pak Budi', Alamat: 'Jl. Melati RT 02', Keterangan_Pembeda: 'Tetangga', Atas_Nama: 'Keluarga Kecil', Kategori_Acara: 'Pernikahan', Jenis_Sumbangan: 'Uang', Nominal_Uang: 250000, Detail_Barang: '', Status_Balasan: '-', Catatan: 'Resepsi anak pertama', Link_Bukti: '', Dicatat_Oleh: 'Ibu', Waktu_Input: '2026-12-18 10:15:00' },
+        { ID_Transaksi: 'TX-20261212-02', Tanggal: '2026-12-12', Arah: 'Menerima', ID_Kontak: 'KNT-003', Nama_Pihak: 'Bu Siti Aminah', Alamat: 'Perum Blok C4', Keterangan_Pembeda: 'Tetangga', Atas_Nama: 'Keluarga Kecil', Kategori_Acara: 'Kelahiran', Jenis_Sumbangan: 'Uang & Barang', Nominal_Uang: 150000, Detail_Barang: 'Perlengkapan bayi + susu', Status_Balasan: 'Belum Dibalas', Catatan: 'Jenguk adik', Link_Bukti: '', Dicatat_Oleh: 'Ayah', Waktu_Input: '2026-12-12 16:40:00' },
+        { ID_Transaksi: 'TX-20261110-03', Tanggal: '2026-11-10', Arah: 'Menerima', ID_Kontak: 'KNT-002', Nama_Pihak: 'Pak Budi', Alamat: 'Jl. Sudirman', Keterangan_Pembeda: 'Teman Kantor', Atas_Nama: 'Keluarga Kecil', Kategori_Acara: 'Khitanan', Jenis_Sumbangan: 'Uang', Nominal_Uang: 300000, Detail_Barang: '', Status_Balasan: 'Belum Dibalas', Catatan: 'Transfer BCA', Link_Bukti: '', Dicatat_Oleh: 'Ayah', Waktu_Input: '2026-11-10 09:20:00' },
+        { ID_Transaksi: 'TX-20261005-04', Tanggal: '2026-10-05', Arah: 'Memberi', ID_Kontak: 'KNT-004', Nama_Pihak: 'Mas Andi', Alamat: 'Surabaya', Keterangan_Pembeda: 'Sepupu', Atas_Nama: 'Bapak/Ibu', Kategori_Acara: 'Takziah', Jenis_Sumbangan: 'Uang', Nominal_Uang: 500000, Detail_Barang: '', Status_Balasan: '-', Catatan: 'Titip lewat transfer', Link_Bukti: '', Dicatat_Oleh: 'Orang Tua', Waktu_Input: '2026-10-05 14:00:00' },
+        { ID_Transaksi: 'TX-20260914-05', Tanggal: '2026-09-14', Arah: 'Memberi', ID_Kontak: 'KNT-001', Nama_Pihak: 'Pak Budi', Alamat: 'Jl. Melati RT 02', Keterangan_Pembeda: 'Tetangga', Atas_Nama: 'Keluarga Kecil', Kategori_Acara: 'Takziah', Jenis_Sumbangan: 'Barang/Sembako', Nominal_Uang: 0, Detail_Barang: 'Beras 10kg + Gula 2kg + Teh', Status_Balasan: '-', Catatan: '', Link_Bukti: '', Dicatat_Oleh: 'Ibu', Waktu_Input: '2026-09-14 08:30:00' }
       ]
     };
     saveDb(db);
@@ -91,7 +91,7 @@ window.DemoAPI = (function () {
           if (r.Arah === 'Menerima') { totBulan.menerima += nom; if (r.Jenis_Sumbangan !== 'Uang') totBulan.barangMenerima++; }
         }
         if (r.Arah === 'Menerima' && r.Status_Balasan === 'Belum Dibalas') {
-          if (!belumMap[r.ID_Kontak]) belumMap[r.ID_Kontak] = { ID_Kontak: r.ID_Kontak, Nama_Pihak: r.Nama_Pihak, Alamat_atau_Keterangan: r.Alamat_atau_Keterangan, totalUang: 0, jumlah: 0 };
+          if (!belumMap[r.ID_Kontak]) belumMap[r.ID_Kontak] = { ID_Kontak: r.ID_Kontak, Nama_Pihak: r.Nama_Pihak, Alamat: r.Alamat || '', Keterangan_Pembeda: r.Keterangan_Pembeda || r.Alamat_atau_Keterangan || '', totalUang: 0, jumlah: 0 };
           belumMap[r.ID_Kontak].totalUang += nom;
           belumMap[r.ID_Kontak].jumlah++;
         }
@@ -120,14 +120,18 @@ window.DemoAPI = (function () {
     }
     if (action === 'transaksi.save') {
       var idK = payload.ID_Kontak;
+      var alm = payload.Alamat || '';
+      var ket = payload.Keterangan_Pembeda || '';
       if (!idK) {
         var found = db.kontak.filter(function (k) {
-          return k.Nama_Pihak.toLowerCase() === payload.Nama_Pihak.toLowerCase() && k.Alamat_atau_Keterangan.toLowerCase() === (payload.Alamat_atau_Keterangan || '').toLowerCase();
+          return k.Nama_Pihak.toLowerCase() === payload.Nama_Pihak.toLowerCase() &&
+                 (k.Keterangan_Pembeda || '').toLowerCase() === ket.toLowerCase() &&
+                 (k.Alamat || '').toLowerCase() === alm.toLowerCase();
         })[0];
         if (found) idK = found.ID_Kontak;
         else {
           idK = 'KNT-' + Math.random().toString(36).slice(2, 6).toUpperCase();
-          db.kontak.push({ ID_Kontak: idK, Nama_Pihak: payload.Nama_Pihak, Alamat_atau_Keterangan: payload.Alamat_atau_Keterangan || '', Terakhir_Interaksi: payload.Tanggal });
+          db.kontak.push({ ID_Kontak: idK, Nama_Pihak: payload.Nama_Pihak, Alamat: alm, Keterangan_Pembeda: ket, Terakhir_Interaksi: payload.Tanggal });
         }
       }
       var row = {
@@ -136,7 +140,8 @@ window.DemoAPI = (function () {
         Arah: payload.Arah,
         ID_Kontak: idK,
         Nama_Pihak: payload.Nama_Pihak,
-        Alamat_atau_Keterangan: payload.Alamat_atau_Keterangan || '',
+        Alamat: alm,
+        Keterangan_Pembeda: ket,
         Atas_Nama: payload.Atas_Nama || 'Keluarga Kecil',
         Kategori_Acara: payload.Kategori_Acara || 'Pernikahan',
         Jenis_Sumbangan: payload.Jenis_Sumbangan || 'Uang',
