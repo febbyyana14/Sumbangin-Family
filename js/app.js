@@ -23,7 +23,8 @@
     edit: '<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>',
     check: '<polyline points="20 6 9 17 4 12"/>',
     x: '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',
-    refresh: '<polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>'
+    refresh: '<polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>',
+    users: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>'
   };
 
   function ico(name, size) {
@@ -103,7 +104,29 @@
     return esc(((a && a.nama) || 'K').charAt(0).toUpperCase());
   }
 
+  function getBranding() {
+    var br = Sesi.boot && Sesi.boot.pengaturan && Sesi.boot.pengaturan.branding;
+    if (!br) {
+      try { br = JSON.parse(localStorage.getItem('sumbangin_branding') || 'null'); } catch (e) {}
+    }
+    return br || { namaWeb: 'Sumbangin Family', logoUrl: '' };
+  }
+
+  function applyBranding(br) {
+    if (!br) return;
+    var nama = br.namaWeb || 'Sumbangin Family';
+    document.title = nama + ' — Catatan Sumbangan Keluarga';
+    try { localStorage.setItem('sumbangin_branding', JSON.stringify(br)); } catch (e) {}
+  }
+
+  function logoHtml(br, iconSize) {
+    var src = (br && (br.logoBase64 || br.logoUrl)) || '';
+    if (src) return '<img src="' + esc(src) + '" alt="' + esc((br && br.namaWeb) || 'Logo') + '">';
+    return ico('gift', iconSize || 22);
+  }
+
   applyTheme();
+  applyBranding(getBranding());
 
   // ============================================
   // 2. TOAST & MODAL
@@ -959,6 +982,89 @@
   });
 
   // ============================================
+  // 7B. HALAMAN BUKU KONTAK
+  // ============================================
+  Router.daftar('kontak', {
+    muat: function () { return [['kontak.list', {}]]; },
+    render: function (ctx) {
+      return Q('kontak.list', {}).then(function (kontaks) {
+        if (ctx.basi() || !kontaks) return;
+        var f = HST.kontak || {};
+
+        ctx.el.innerHTML =
+          '<div class="card">' +
+            '<div class="card-head">' +
+              '<h2 class="card-title">Buku Kontak &amp; Timbal Balik</h2>' +
+              '<span class="badge badge-neutral">' + kontaks.length + ' Kontak</span>' +
+            '</div>' +
+            '<div class="filter-bar">' +
+              '<input class="input" id="k-q" style="max-width:260px;" placeholder="Cari nama, alamat, hubungan..." value="' + esc(f.q || '') + '">' +
+              '<select class="select" id="k-st" style="width:auto;">' +
+                '<option value="">Semua Kontak</option>' +
+                '<option value="belum"' + (f.st === 'belum' ? ' selected' : '') + '>Perlu Dibalas</option>' +
+              '</select>' +
+            '</div>' +
+            '<div id="kontak-grid-box"></div>' +
+          '</div>';
+
+        ctx.nanti(function () {
+          function renderGrid() {
+            var q = (ctx.el.querySelector('#k-q').value || '').trim().toLowerCase();
+            var st = ctx.el.querySelector('#k-st').value;
+            HST.kontak = { q: q, st: st };
+
+            var list = kontaks.filter(function (k) {
+              if (st === 'belum' && !k.belumDibalas) return false;
+              if (q) {
+                var hay = (k.Nama_Pihak + ' ' + ketKontakText(k)).toLowerCase();
+                if (hay.indexOf(q) === -1) return false;
+              }
+              return true;
+            });
+
+            var box = ctx.el.querySelector('#kontak-grid-box');
+            if (!list.length) {
+              box.innerHTML = '<div class="empty-state"><div class="empty-icon">' + ico('users', 24) + '</div><b>Belum ada kontak yang cocok</b><a href="#/catat" class="btn btn-primary btn-sm">+ Catat Sumbangan</a></div>';
+              return;
+            }
+
+            box.innerHTML = '<div class="kontak-grid">' +
+              list.map(function (k) {
+                var sub = ketKontakText(k);
+                return '<div class="kontak-card">' +
+                  '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">' +
+                    '<div style="min-width:0;">' +
+                      '<b style="font-size:15.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(k.Nama_Pihak) + '</b>' +
+                      '<small style="color:var(--muted);font-size:12px;">' + esc(sub || k.ID_Kontak) + '</small>' +
+                    '</div>' +
+                    (k.belumDibalas ? '<span class="badge badge-warn">Belum Dibalas (' + k.belumDibalas + ')</span>' : '<span class="badge badge-neutral">' + esc(k.ID_Kontak) + '</span>') +
+                  '</div>' +
+                  '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">' +
+                    '<div style="background:var(--bg);padding:8px 10px;border-radius:12px;"><small style="font-size:11px;color:var(--muted);display:block;">Memberi (' + (k.memberiKali || 0) + 'x)</small><b class="num-tab" style="font-size:13px;color:var(--coral);">' + rp(k.memberiUang) + '</b></div>' +
+                    '<div style="background:var(--bg);padding:8px 10px;border-radius:12px;"><small style="font-size:11px;color:var(--muted);display:block;">Menerima (' + (k.menerimaKali || 0) + 'x)</small><b class="num-tab" style="font-size:13px;color:var(--primary);">' + rp(k.menerimaUang) + '</b></div>' +
+                  '</div>' +
+                  '<div style="display:flex;justify-content:space-between;gap:8px;">' +
+                    '<button type="button" class="btn btn-secondary btn-sm btn-k-hist" data-id="' + esc(k.ID_Kontak) + '" data-nama="' + esc(k.Nama_Pihak) + '" style="flex:1;">Lihat Histori</button>' +
+                    '<a href="#/catat?kontak=' + encodeURIComponent(k.ID_Kontak) + '" class="btn btn-primary btn-sm">' + ico('plus', 14) + ' Catat</a>' +
+                  '</div>' +
+                '</div>';
+              }).join('') +
+            '</div>';
+
+            box.querySelectorAll('.btn-k-hist').forEach(function (b) {
+              b.onclick = function () { bukaModalKontak(b.getAttribute('data-id'), b.getAttribute('data-nama')); };
+            });
+          }
+
+          renderGrid();
+          ctx.el.querySelector('#k-q').oninput = renderGrid;
+          ctx.el.querySelector('#k-st').onchange = renderGrid;
+        });
+      });
+    }
+  });
+
+  // ============================================
   // 8. HALAMAN 4: PENGATURAN PRIBADI & KELUARGA
   // ============================================
   Router.daftar('pengaturan', {
@@ -967,7 +1073,8 @@
       return Q('auth.boot', {}).then(function (boot) {
         if (ctx.basi() || !boot) return;
         var me = boot.me || Sesi.me || {};
-        var d = boot.pengaturan || { anggota: [], kategori: [], atasNama: [] };
+        var d = boot.pengaturan || { anggota: [], kategori: [], atasNama: [], branding: { namaWeb: 'Sumbangin Family', logoUrl: '' } };
+        var branding = d.branding || { namaWeb: 'Sumbangin Family', logoUrl: '' };
         var isAdmin = me.role === 'Admin';
         var temaSaya = me.tema || { warna: 'indigo', mode: 'light' };
         var THEME_COLORS = [
@@ -1002,6 +1109,18 @@
             '</div>' +
             (isAdmin ? (
               '<div class="card">' +
+                '<div class="card-head"><h2 class="card-title">Identitas &amp; Logo Website (Admin)</h2></div>' +
+                '<input type="file" id="inp-logo-web" accept="image/*" style="display:none;">' +
+                '<div style="display:flex;align-items:center;gap:14px;margin-bottom:14px;flex-wrap:wrap;">' +
+                  '<div class="auth-logo" id="prev-logo-web" style="width:54px;height:54px;flex-shrink:0;">' + logoHtml(branding, 24) + '</div>' +
+                  '<div style="flex:1;min-width:190px;"><label style="font-size:12.5px;font-weight:700;display:block;margin-bottom:4px;">Nama Website</label><input class="input" id="inp-nama-web" value="' + esc(branding.namaWeb || 'Sumbangin Family') + '" placeholder="Misal: Sumbangin Family"></div>' +
+                '</div>' +
+                '<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;">' +
+                  '<div style="display:flex;gap:8px;"><button type="button" class="btn btn-secondary btn-sm" id="btn-up-logo">' + ico('camera', 14) + ' Unggah Logo</button><button type="button" class="btn btn-secondary btn-sm" id="btn-rst-logo">Reset Logo Default</button></div>' +
+                  '<button type="button" class="btn btn-primary btn-sm" id="btn-save-brand">' + ico('check', 15) + ' Simpan Identitas Web</button>' +
+                '</div>' +
+              '</div>' +
+              '<div class="card">' +
                 '<div class="card-head"><h2 class="card-title">Kelola Anggota Keluarga (Admin)</h2></div>' +
                 '<input type="file" id="inp-foto-profil" accept="image/*" style="display:none;">' +
                 '<div id="list-anggota" style="display:grid;gap:10px;margin-bottom:14px;">' +
@@ -1009,11 +1128,12 @@
                     return '<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border:1px solid var(--border);border-radius:14px;gap:10px;flex-wrap:wrap;">' +
                       '<div style="display:flex;align-items:center;gap:10px;flex:1;min-width:180px;">' +
                         '<div class="ang-avatar" id="ang-av-' + i + '">' + avatarHtml(a) + '</div>' +
-                        '<input class="input ang-nama-inp" data-idx="' + i + '" value="' + esc(a.nama) + '" style="height:36px;font-weight:700;max-width:190px;" aria-label="Nama anggota">' +
+                        '<input class="input ang-nama-inp" data-idx="' + i + '" value="' + esc(a.nama) + '" style="height:36px;font-weight:700;max-width:170px;" aria-label="Nama anggota">' +
                         '<span class="badge ' + (a.role === 'Admin' ? 'badge-terima' : 'badge-neutral') + '">' + esc(a.role) + '</span>' +
                       '</div>' +
-                      '<div style="display:flex;gap:6px;">' +
+                      '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
                         '<button type="button" class="btn btn-secondary btn-sm up-foto-ang" data-idx="' + i + '">' + ico('camera', 14) + ' Foto</button>' +
+                        '<button type="button" class="btn btn-secondary btn-sm rst-pin-ang" data-id="' + esc(a.id) + '" data-nama="' + esc(a.nama) + '" title="Kembalikan PIN user ke PIN awal">Reset PIN</button>' +
                         (d.anggota.length > 1 ? '<button type="button" class="btn-icon btn-secondary rm-ang" data-idx="' + i + '" style="color:var(--danger);">' + ico('trash', 14) + '</button>' : '') +
                       '</div>' +
                     '</div>';
@@ -1105,6 +1225,49 @@
           };
 
           if (!isAdmin) return;
+
+          var brandState = Object.assign({}, branding);
+          var inpLogo = ctx.el.querySelector('#inp-logo-web');
+          ctx.el.querySelector('#btn-up-logo').onclick = function () { inpLogo.value = ''; inpLogo.click(); };
+          inpLogo.onchange = function () {
+            if (inpLogo.files && inpLogo.files[0]) {
+              kompresGambar(inpLogo.files[0]).then(function (b64) {
+                brandState.logoBase64 = b64;
+                brandState.resetLogo = false;
+                ctx.el.querySelector('#prev-logo-web').innerHTML = '<img src="' + b64 + '" alt="Logo">';
+                Toast.show('Logo dipilih! Klik "Simpan Identitas Web".', 'info');
+              });
+            }
+          };
+          ctx.el.querySelector('#btn-rst-logo').onclick = function () {
+            brandState.logoBase64 = '';
+            brandState.logoUrl = '';
+            brandState.resetLogo = true;
+            ctx.el.querySelector('#prev-logo-web').innerHTML = ico('gift', 24);
+          };
+          ctx.el.querySelector('#btn-save-brand').onclick = function () {
+            brandState.namaWeb = ctx.el.querySelector('#inp-nama-web').value.trim() || 'Sumbangin Family';
+            T('pengaturan.save', { branding: brandState }, { sesudah: [['auth.boot', {}]] }).then(function () {
+              Q('auth.boot', {}).then(function (b) {
+                Sesi.terapkanBoot(b);
+                applyBranding(b.pengaturan && b.pengaturan.branding);
+                Toast.show('Identitas website disimpan!', 'ok');
+                App.renderShell();
+                Router.muatUlang();
+              });
+            }, function (er) { Toast.show(er.message, 'err'); });
+          };
+
+          ctx.el.querySelectorAll('.rst-pin-ang').forEach(function (b) {
+            b.onclick = function () {
+              var uid = b.getAttribute('data-id');
+              var unama = b.getAttribute('data-nama');
+              if (!confirm('Reset PIN ' + unama + ' kembali ke PIN awal keluarga?')) return;
+              T('pengaturan.save', { resetPinUserId: uid }, {}).then(function () {
+                Toast.show('PIN ' + unama + ' berhasil direset ke PIN awal.', 'ok');
+              }, function (er) { Toast.show(er.message, 'err'); });
+            };
+          });
 
           var anggotaList = d.anggota.map(function (a) { return Object.assign({}, a); });
           var fotoTargetIdx = -1;
@@ -1211,13 +1374,14 @@
         'linear-gradient(135deg, #10B981, #059669)'
       ];
 
+      var br = getBranding();
       var root = document.getElementById('app');
       root.innerHTML =
         '<div class="auth-wrap">' +
           '<div class="auth-card">' +
             '<div class="auth-brand">' +
-              '<div class="auth-logo">' + ico('gift', 24) + '</div>' +
-              '<h1>Sumbangin Family</h1>' +
+              '<div class="auth-logo" id="login-logo-box">' + logoHtml(br, 24) + '</div>' +
+              '<h1 id="login-web-title">' + esc(br.namaWeb || 'Sumbangin Family') + '</h1>' +
               '<p>Catatan Sumbangan Keluarga Dua Arah</p>' +
               (API.isDemo() ? '<span class="demo-pill">Mode Demo Lokal · PIN: 123456</span>' : '') +
             '</div>' +
@@ -1275,6 +1439,13 @@
       renderPinDots();
 
       Q('auth.profil', {}).then(function (d) {
+        if (d && d.branding) {
+          applyBranding(d.branding);
+          var lt = document.getElementById('login-web-title');
+          var ll = document.getElementById('login-logo-box');
+          if (lt) lt.textContent = d.branding.namaWeb || 'Sumbangin Family';
+          if (ll) ll.innerHTML = logoHtml(d.branding, 24);
+        }
         var list = (d && d.anggota) || [{ id: 'ayah', nama: 'Ayah', role: 'Admin' }, { id: 'ibu', nama: 'Ibu', role: 'Admin' }];
         var lastId = '';
         try { lastId = localStorage.getItem('sumbangin_last_profil') || ''; } catch (e) {}
@@ -1392,7 +1563,9 @@
     renderShell: function () {
       var me = Sesi.me || { id: 'anon', nama: 'Keluarga', role: 'Admin' };
       var belum = (Sesi.boot && Sesi.boot.belumBalasCount) || 0;
+      var br = getBranding();
       applyTheme(me.tema, me.id);
+      applyBranding(br);
 
       document.getElementById('app').innerHTML =
         '<div class="shell">' +
@@ -1400,12 +1573,13 @@
             '<div>' +
               '<div class="sb-user" id="btn-switch-sb" style="cursor:pointer;" title="Ketuk untuk ganti profil">' +
                 '<div class="sb-avatar">' + avatarHtml(me) + '</div>' +
-                '<div class="sb-user-info"><b>' + esc(me.nama) + ' ▾</b><span>' + esc(me.role) + (API.isDemo() ? ' · Demo' : '') + '</span></div>' +
+                '<div class="sb-user-info"><b>' + esc(me.nama) + ' ▾</b><span>' + esc(br.namaWeb || 'Sumbangin') + '</span></div>' +
               '</div>' +
               '<nav class="sb-nav">' +
                 '<a href="#/home" class="sb-link" data-nav="home">' + ico('home', 18) + ' Home</a>' +
                 '<a href="#/catat" class="sb-link" data-nav="catat">' + ico('plus', 18) + ' Catat</a>' +
                 '<a href="#/riwayat" class="sb-link" data-nav="riwayat">' + ico('history', 18) + ' Riwayat</a>' +
+                '<a href="#/kontak" class="sb-link" data-nav="kontak">' + ico('users', 18) + ' Kontak</a>' +
                 '<a href="#/pengaturan" class="sb-link" data-nav="pengaturan">' + ico('settings', 18) + ' Pengaturan</a>' +
               '</nav>' +
             '</div>' +
@@ -1419,15 +1593,16 @@
           '</aside>' +
           '<main class="main">' +
             '<div class="mobile-header">' +
-              '<div id="btn-switch-mob" style="display:flex;align-items:center;gap:10px;cursor:pointer;" title="Ketuk untuk ganti profil"><div class="auth-logo" style="width:36px;height:36px;border-radius:12px;">' + ico('gift', 18) + '</div><div><b style="font-size:15px;">Sumbangin</b><div style="font-size:11.5px;color:var(--muted);">' + esc(me.nama) + ' ▾</div></div></div>' +
+              '<div id="btn-switch-mob" style="display:flex;align-items:center;gap:10px;cursor:pointer;" title="Ketuk untuk ganti profil"><div class="auth-logo" style="width:36px;height:36px;border-radius:12px;">' + logoHtml(br, 18) + '</div><div><b style="font-size:15px;">' + esc(br.namaWeb || 'Sumbangin') + '</b><div style="font-size:11.5px;color:var(--muted);">' + esc(me.nama) + ' ▾</div></div></div>' +
               '<button class="btn btn-secondary btn-sm" id="btn-m-logout">' + ico('logout', 14) + '</button>' +
             '</div>' +
             '<div id="isi"></div>' +
           '</main>' +
           '<nav class="mobile-nav">' +
             '<a href="#/home" class="m-nav-item" data-nav="home">' + ico('home', 20) + '<span>Home</span></a>' +
-            '<a href="#/catat" class="m-nav-fab" aria-label="Catat">' + ico('plus', 24) + '</a>' +
             '<a href="#/riwayat" class="m-nav-item" data-nav="riwayat">' + ico('history', 20) + '<span>Riwayat</span></a>' +
+            '<a href="#/catat" class="m-nav-fab" aria-label="Catat">' + ico('plus', 24) + '</a>' +
+            '<a href="#/kontak" class="m-nav-item" data-nav="kontak">' + ico('users', 20) + '<span>Kontak</span></a>' +
             '<a href="#/pengaturan" class="m-nav-item" data-nav="pengaturan">' + ico('settings', 20) + '<span>Atur</span></a>' +
           '</nav>' +
         '</div>';

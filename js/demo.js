@@ -15,6 +15,7 @@ window.DemoAPI = (function () {
 
     var db = {
       pins: { ayah: DEMO_PIN, ibu: DEMO_PIN, ortu: DEMO_PIN },
+      branding: { namaWeb: 'Sumbangin Family', logoUrl: '' },
       anggota: [
         { id: 'ayah', nama: 'Ayah', role: 'Admin', tema: { warna: 'indigo', mode: 'light' } },
         { id: 'ibu', nama: 'Ibu', role: 'Admin', tema: { warna: 'indigo', mode: 'light' } },
@@ -53,7 +54,8 @@ window.DemoAPI = (function () {
     }
 
     if (action === 'auth.profil') {
-      return { ok: true, data: { anggota: db.anggota, tema: db.tema || { warna: 'indigo', mode: 'light' }, appName: 'Sumbangin Family (Demo)' } };
+      var br = db.branding || { namaWeb: 'Sumbangin Family', logoUrl: '' };
+      return { ok: true, data: { anggota: db.anggota, branding: br, appName: br.namaWeb } };
     }
     if (action === 'auth.login') {
       var expectedPin = (db.pins && db.pins[payload.profilId]) || DEMO_PIN;
@@ -65,7 +67,7 @@ window.DemoAPI = (function () {
     }
     if (action === 'auth.boot') {
       var bCount = db.tx.filter(function (r) { return r.Arah === 'Menerima' && r.Status_Balasan === 'Belum Dibalas'; }).length;
-      return { ok: true, data: { me: me, pengaturan: { anggota: db.anggota, kategori: db.kategori, atasNama: db.atasNama }, belumBalasCount: bCount } };
+      return { ok: true, data: { me: me, pengaturan: { anggota: db.anggota, kategori: db.kategori, atasNama: db.atasNama, branding: db.branding || { namaWeb: 'Sumbangin Family', logoUrl: '' } }, belumBalasCount: bCount } };
     }
     if (action === 'auth.switch') {
       var target = db.anggota.filter(function (a) { return a.id === payload.profilId; })[0];
@@ -208,7 +210,15 @@ window.DemoAPI = (function () {
       }
       if (payload.kategori) db.kategori = payload.kategori;
       if (payload.atasNama) db.atasNama = payload.atasNama;
-      if (payload.tema) db.tema = payload.tema;
+      if (payload.branding) {
+        db.branding = {
+          namaWeb: payload.branding.namaWeb || 'Sumbangin Family',
+          logoUrl: payload.branding.resetLogo ? '' : (payload.branding.logoBase64 || payload.branding.logoUrl || '')
+        };
+      }
+      if (payload.resetPinUserId && db.pins) {
+        db.pins[payload.resetPinUserId] = DEMO_PIN;
+      }
       saveDb(db);
       return { ok: true, data: { saved: true } };
     }

@@ -562,6 +562,15 @@ a { color: inherit; text-decoration: none; }
 .theme-swatch.active { border-color: var(--primary); background: var(--primary-soft); }
 .swatch-dot { width: 16px; height: 16px; border-radius: 50%; display: inline-block; }
 
+/* Buku Kontak Grid */
+.kontak-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 14px; }
+.kontak-card {
+  border: 1.5px solid var(--border); border-radius: 18px; padding: 16px;
+  background: var(--surface); display: grid; gap: 12px; transition: all 0.15s ease;
+}
+.kontak-card:hover { border-color: var(--primary); box-shadow: var(--shadow-hover); transform: translateY(-2px); }
+.auth-logo img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; display: block; }
+
 /* Riwayat Mobile Cards */
 .riwayat-cards { display: none; gap: 12px; }
 .r-card {
