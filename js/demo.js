@@ -58,9 +58,8 @@ window.DemoAPI = (function () {
       return { ok: true, data: { anggota: db.anggota, branding: br, appName: br.namaWeb } };
     }
     if (action === 'auth.login') {
-      var expectedPin = (db.pins && db.pins[payload.profilId]) || DEMO_PIN;
-      if (String(payload.pin || '') !== expectedPin) {
-        return { ok: false, error: { code: 'VALIDATION', message: 'PIN salah untuk profil ini. (Demo default: 123456)' } };
+      if (String(payload.pin || '') !== (db.pinKeluarga || DEMO_PIN)) {
+        return { ok: false, error: { code: 'VALIDATION', message: 'PIN salah. Untuk mode demo gunakan PIN: 123456' } };
       }
       var pilih = db.anggota.filter(function (a) { return a.id === payload.profilId; })[0] || db.anggota[0];
       return { ok: true, data: { token: 'demo.' + pilih.id, me: pilih } };
@@ -70,12 +69,7 @@ window.DemoAPI = (function () {
       return { ok: true, data: { me: me, pengaturan: { anggota: db.anggota, kategori: db.kategori, atasNama: db.atasNama, branding: db.branding || { namaWeb: 'Sumbangin Family', logoUrl: '' } }, belumBalasCount: bCount } };
     }
     if (action === 'auth.switch') {
-      var target = db.anggota.filter(function (a) { return a.id === payload.profilId; })[0];
-      if (!target) return { ok: false, error: { code: 'NOT_FOUND', message: 'Profil tidak ditemukan.' } };
-      var targetPin = (db.pins && db.pins[target.id]) || DEMO_PIN;
-      if (String(payload.pin || '') !== targetPin) {
-        return { ok: false, error: { code: 'VALIDATION', message: 'PIN tidak sesuai untuk profil ' + target.nama + '.' } };
-      }
+      var target = db.anggota.filter(function (a) { return a.id === payload.profilId; })[0] || db.anggota[0];
       return { ok: true, data: { token: 'demo.' + target.id, me: target } };
     }
     if (action === 'dash.data') {
@@ -216,11 +210,13 @@ window.DemoAPI = (function () {
           logoUrl: payload.branding.resetLogo ? '' : (payload.branding.logoBase64 || payload.branding.logoUrl || '')
         };
       }
-      if (payload.resetPinUserId && db.pins) {
-        db.pins[payload.resetPinUserId] = DEMO_PIN;
+      var pinChanged = false;
+      if (payload.pinBaru && String(payload.pinBaru).trim().length >= 4) {
+        db.pinKeluarga = String(payload.pinBaru).trim();
+        pinChanged = true;
       }
       saveDb(db);
-      return { ok: true, data: { saved: true } };
+      return { ok: true, data: { saved: true, pinChanged: pinChanged } };
     }
     if (action === 'profil.saveSelf') {
       db.anggota = db.anggota.map(function (a) {
@@ -231,14 +227,8 @@ window.DemoAPI = (function () {
         if (payload.nama) copy.nama = payload.nama;
         return copy;
       });
-      var pinChanged = false;
-      if (payload.pinBaru && String(payload.pinBaru).trim().length >= 4) {
-        if (!db.pins) db.pins = {};
-        db.pins[me.id] = String(payload.pinBaru).trim();
-        pinChanged = true;
-      }
       saveDb(db);
-      return { ok: true, data: { saved: true, pinChanged: pinChanged } };
+      return { ok: true, data: { saved: true } };
     }
     if (action === 'backup.all') {
       return { ok: true, data: { exportedAt: new Date().toISOString(), appVersion: '1.0.0-demo', transaksi: db.tx, kontak: db.kontak, pengaturan: { anggota: db.anggota, kategori: db.kategori, atasNama: db.atasNama, tema: db.tema || { warna: 'indigo', mode: 'light' } } } };

@@ -1104,7 +1104,6 @@
                 '<button type="button" class="chip' + (temaSaya.mode !== 'dark' ? ' active' : '') + '" data-mode="light">☀️ Terang</button>' +
                 '<button type="button" class="chip' + (temaSaya.mode === 'dark' ? ' active' : '') + '" data-mode="dark">🌙 Gelap (Dark Mode)</button>' +
               '</div></div>' +
-              '<div class="field" style="margin-bottom:16px;"><label>Ubah PIN Pribadi Saya (Opsional, minimal 4 digit)</label><input class="input" type="password" inputmode="numeric" id="pin-saya" placeholder="Kosongkan jika tidak ingin mengubah PIN Anda"></div>' +
               '<div style="display:flex;justify-content:flex-end;"><button type="button" class="btn btn-primary" id="btn-save-self">' + ico('check', 16) + ' Simpan Pengaturan Saya</button></div>' +
             '</div>' +
             (isAdmin ? (
@@ -1133,7 +1132,6 @@
                       '</div>' +
                       '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
                         '<button type="button" class="btn btn-secondary btn-sm up-foto-ang" data-idx="' + i + '">' + ico('camera', 14) + ' Foto</button>' +
-                        '<button type="button" class="btn btn-secondary btn-sm rst-pin-ang" data-id="' + esc(a.id) + '" data-nama="' + esc(a.nama) + '" title="Kembalikan PIN user ke PIN awal">Reset PIN</button>' +
                         (d.anggota.length > 1 ? '<button type="button" class="btn-icon btn-secondary rm-ang" data-idx="' + i + '" style="color:var(--danger);">' + ico('trash', 14) + '</button>' : '') +
                       '</div>' +
                     '</div>';
@@ -1147,7 +1145,8 @@
               '<div class="card">' +
                 '<div class="card-head"><h2 class="card-title">Kategori Acara &amp; Opsi "Atas Nama" (Admin)</h2></div>' +
                 '<div class="field" style="margin-bottom:14px;"><label>Kategori Acara (pisahkan dengan koma)</label><input class="input" id="inp-kat" value="' + esc(d.kategori.join(', ')) + '"></div>' +
-                '<div class="field" style="margin-bottom:16px;"><label>Opsi Atas Nama (pisahkan dengan koma)</label><input class="input" id="inp-atas" value="' + esc(d.atasNama.join(', ')) + '"></div>' +
+                '<div class="field" style="margin-bottom:14px;"><label>Opsi Atas Nama (pisahkan dengan koma)</label><input class="input" id="inp-atas" value="' + esc(d.atasNama.join(', ')) + '"></div>' +
+                '<div class="field" style="margin-bottom:16px;"><label>Ubah PIN Keluarga (Berlaku untuk Semua User, min 4 digit)</label><input class="input" type="password" inputmode="numeric" id="new-pin" placeholder="Kosongkan jika tidak ingin mengubah PIN"></div>' +
                 '<div style="display:flex;justify-content:flex-end;"><button type="button" class="btn btn-primary" id="btn-save-cfg">' + ico('check', 16) + ' Simpan Pengaturan Keluarga</button></div>' +
               '</div>' +
               '<div class="card">' +
@@ -1197,27 +1196,18 @@
 
           ctx.el.querySelector('#btn-save-self').onclick = function () {
             var namaBaru = ctx.el.querySelector('#inp-nama-saya').value.trim();
-            var pinBaru = ctx.el.querySelector('#pin-saya').value.trim();
-            if (pinBaru && pinBaru.length < 4) {
-              Toast.show('PIN pribadi minimal 4 digit.', 'err');
-              return;
-            }
             var btn = ctx.el.querySelector('#btn-save-self');
             btn.disabled = true; btn.textContent = 'Menyimpan...';
-            T('profil.saveSelf', { nama: namaBaru, tema: temaState, fotoBase64: fotoSayaB64, pinBaru: pinBaru }, {
+            T('profil.saveSelf', { nama: namaBaru, tema: temaState, fotoBase64: fotoSayaB64 }, {
               sesudah: [['auth.boot', {}]]
-            }).then(function (res) {
+            }).then(function () {
               applyTheme(temaState, me.id);
-              if (res.pinChanged) {
-                Sesi.berakhir('PIN pribadi Anda berhasil diubah. Silakan masuk dengan PIN baru.');
-              } else {
-                Q('auth.boot', {}).then(function (b) {
-                  Sesi.terapkanBoot(b);
-                  Toast.show('Pengaturan pribadi Anda tersimpan!', 'ok');
-                  App.renderShell();
-                  Router.muatUlang();
-                });
-              }
+              Q('auth.boot', {}).then(function (b) {
+                Sesi.terapkanBoot(b);
+                Toast.show('Pengaturan pribadi Anda tersimpan!', 'ok');
+                App.renderShell();
+                Router.muatUlang();
+              });
             }, function (er) {
               Toast.show(er.message, 'err');
               btn.disabled = false; btn.innerHTML = ico('check', 16) + ' Simpan Pengaturan Saya';
@@ -1257,17 +1247,6 @@
               });
             }, function (er) { Toast.show(er.message, 'err'); });
           };
-
-          ctx.el.querySelectorAll('.rst-pin-ang').forEach(function (b) {
-            b.onclick = function () {
-              var uid = b.getAttribute('data-id');
-              var unama = b.getAttribute('data-nama');
-              if (!confirm('Reset PIN ' + unama + ' kembali ke PIN awal keluarga?')) return;
-              T('pengaturan.save', { resetPinUserId: uid }, {}).then(function () {
-                Toast.show('PIN ' + unama + ' berhasil direset ke PIN awal.', 'ok');
-              }, function (er) { Toast.show(er.message, 'err'); });
-            };
-          });
 
           var anggotaList = d.anggota.map(function (a) { return Object.assign({}, a); });
           var fotoTargetIdx = -1;
@@ -1314,12 +1293,21 @@
           function saveAdmin() {
             var kat = ctx.el.querySelector('#inp-kat').value.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
             var atas = ctx.el.querySelector('#inp-atas').value.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
-            T('pengaturan.save', { anggota: anggotaList, kategori: kat, atasNama: atas }, {
+            var pinBaru = ctx.el.querySelector('#new-pin').value.trim();
+            if (pinBaru && pinBaru.length < 4) {
+              Toast.show('PIN keluarga minimal 4 digit.', 'err');
+              return;
+            }
+            T('pengaturan.save', { anggota: anggotaList, kategori: kat, atasNama: atas, pinBaru: pinBaru }, {
               sesudah: [['auth.boot', {}]]
-            }).then(function () {
-              Toast.show('Pengaturan keluarga disimpan!', 'ok');
-              App.renderShell();
-              Router.muatUlang();
+            }).then(function (res) {
+              if (res && res.pinChanged) {
+                Sesi.berakhir('PIN Keluarga berhasil diubah. Silakan masuk dengan PIN baru.');
+              } else {
+                Toast.show('Pengaturan keluarga disimpan!', 'ok');
+                App.renderShell();
+                Router.muatUlang();
+              }
             }, function (er) { Toast.show(er.message, 'err'); });
           }
 
@@ -1617,50 +1605,32 @@
         var html = '<div style="display:grid;gap:10px;">' +
           list.map(function (a) {
             var aktif = Sesi.me && Sesi.me.id === a.id;
-            return '<button type="button" class="profil-chip' + (aktif ? ' active' : '') + '" data-sw="' + esc(a.id) + '" data-swnama="' + esc(a.nama) + '" style="flex-direction:row;justify-content:flex-start;gap:12px;padding:12px 14px;">' +
+            return '<button type="button" class="profil-chip' + (aktif ? ' active' : '') + '" data-sw="' + esc(a.id) + '" style="flex-direction:row;justify-content:flex-start;gap:12px;padding:12px 14px;">' +
               '<div class="ang-avatar">' + avatarHtml(a) + '</div>' +
               '<div style="text-align:left;"><b>' + esc(a.nama) + '</b><div class="profil-role">' + esc(a.role || 'Anggota') + (aktif ? ' · Aktif' : '') + '</div></div>' +
             '</button>';
           }).join('') +
-          '<div id="sw-pin-box" style="display:none;gap:10px;padding-top:8px;border-top:1px solid var(--border);">' +
-            '<div class="field"><label id="sw-pin-lbl">Masukkan PIN profil</label><input class="input" type="password" inputmode="numeric" id="sw-pin-inp" placeholder="PIN..."></div>' +
-            '<div style="display:flex;justify-content:flex-end;gap:8px;"><button type="button" class="btn btn-primary btn-sm" id="sw-pin-go">Pindah Profil</button></div>' +
-          '</div>' +
         '</div>';
         Modal.open('Ganti Profil Pencatat', html);
-        var chosenId = '';
         document.querySelectorAll('[data-sw]').forEach(function (b) {
           b.onclick = function () {
             var pid = b.getAttribute('data-sw');
             if (Sesi.me && Sesi.me.id === pid) { Modal.close(); return; }
-            chosenId = pid;
-            document.querySelectorAll('[data-sw]').forEach(function (x) { x.classList.remove('active'); });
-            b.classList.add('active');
-            document.getElementById('sw-pin-lbl').textContent = 'Masukkan PIN untuk ' + b.getAttribute('data-swnama');
-            var box = document.getElementById('sw-pin-box');
-            box.style.display = 'grid';
-            var inp = document.getElementById('sw-pin-inp');
-            inp.value = '';
-            inp.focus();
+            T('auth.switch', { profilId: pid }, { sesudah: [['auth.boot', {}]] }).then(function (res) {
+              Sesi.simpan(res.token || Sesi.token, res.me);
+              if (res.me) {
+                try { localStorage.setItem('sumbangin_last_profil', res.me.id); } catch (e) {}
+              }
+              Q('auth.boot', {}).then(function (boot) {
+                Sesi.terapkanBoot(boot);
+                Modal.close();
+                App.renderShell();
+                Router.tampilkan();
+                Toast.show('Profil aktif: ' + (res.me && res.me.nama), 'ok');
+              });
+            }, function (er) { Toast.show(er.message, 'err'); });
           };
         });
-        document.getElementById('sw-pin-go').onclick = function () {
-          var pin = document.getElementById('sw-pin-inp').value.trim();
-          if (!chosenId || !pin) { Toast.show('Masukkan PIN profil tujuan.', 'err'); return; }
-          T('auth.switch', { profilId: chosenId, pin: pin }, { sesudah: [['auth.boot', {}]] }).then(function (res) {
-            Sesi.simpan(res.token || Sesi.token, res.me);
-            if (res.me) {
-              try { localStorage.setItem('sumbangin_last_profil', res.me.id); } catch (e) {}
-            }
-            Q('auth.boot', {}).then(function (boot) {
-              Sesi.terapkanBoot(boot);
-              Modal.close();
-              App.renderShell();
-              Router.tampilkan();
-              Toast.show('Profil aktif: ' + (res.me && res.me.nama), 'ok');
-            });
-          }, function (er) { Toast.show(er.message, 'err'); });
-        };
       };
       document.getElementById('btn-switch-sb').onclick = openSwitch;
       document.getElementById('btn-switch-mob').onclick = openSwitch;
