@@ -1304,9 +1304,12 @@
               if (res && res.pinChanged) {
                 Sesi.berakhir('PIN Keluarga berhasil diubah. Silakan masuk dengan PIN baru.');
               } else {
-                Toast.show('Pengaturan keluarga disimpan!', 'ok');
-                App.renderShell();
-                Router.muatUlang();
+                Q('auth.boot', {}).then(function (b) {
+                  Sesi.terapkanBoot(b);
+                  Toast.show('Pengaturan keluarga disimpan!', 'ok');
+                  App.renderShell();
+                  Router.muatUlang();
+                });
               }
             }, function (er) { Toast.show(er.message, 'err'); });
           }
