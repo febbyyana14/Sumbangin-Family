@@ -825,61 +825,142 @@
   // 9. APP SHELL & LOGIN GATE
   // ============================================
   var App = {
+    _keyHandler: null,
     renderLogin: function () {
       API.hangatkan('admin');
+      if (this._keyHandler) {
+        document.removeEventListener('keydown', this._keyHandler);
+        this._keyHandler = null;
+      }
+
+      var AVATAR_COLORS = [
+        'linear-gradient(135deg, #3F47D6, #5B63EB)',
+        'linear-gradient(135deg, #00A8E8, #00C4FF)',
+        'linear-gradient(135deg, #F59E0B, #FFB800)',
+        'linear-gradient(135deg, #FF6B6B, #F43F5E)',
+        'linear-gradient(135deg, #10B981, #059669)'
+      ];
+
       var root = document.getElementById('app');
       root.innerHTML =
         '<div class="auth-wrap">' +
           '<div class="auth-card">' +
             '<div class="auth-brand">' +
-              '<div class="auth-logo">' + ico('gift', 26) + '</div>' +
+              '<div class="auth-logo">' + ico('gift', 24) + '</div>' +
               '<h1>Sumbangin Family</h1>' +
               '<p>Catatan Sumbangan Keluarga Dua Arah</p>' +
               (API.isDemo() ? '<span class="demo-pill">Mode Demo Lokal · PIN: 123456</span>' : '') +
             '</div>' +
-            '<div id="profil-wrap"><div class="skeleton" style="height:72px;"></div></div>' +
-            '<form id="form-login" style="display:grid;gap:14px;">' +
-              '<div class="field"><label for="inp-pin">PIN Keluarga</label><input class="input" type="password" id="inp-pin" inputmode="numeric" placeholder="Masukkan PIN keluarga..." required><span class="field-err" id="err-pin"></span></div>' +
-              '<button type="submit" class="btn btn-primary" id="btn-login" style="height:46px;">Masuk ke Sumbangin</button>' +
-            '</form>' +
+            '<div id="profil-wrap"><div class="skeleton" style="height:88px;"></div></div>' +
+            '<div class="pin-greeting" id="pin-greeting">Pilih profil &amp; masukkan PIN keluarga</div>' +
+            '<div style="display:grid;gap:12px;">' +
+              '<div class="pin-display-wrap" id="pin-display-wrap">' +
+                '<div id="pin-dots-area" class="pin-dots" style="flex:1;"></div>' +
+                '<button type="button" class="pin-peek-btn" id="btn-peek-pin" title="Lihat/sembunyikan PIN" aria-label="Lihat PIN">👁</button>' +
+              '</div>' +
+              '<span class="field-err" id="err-pin" style="text-align:center;"></span>' +
+              '<div class="keypad-grid" id="keypad-grid">' +
+                ['1','2','3','4','5','6','7','8','9','C','0','⌫'].map(function (k) {
+                  var isFn = k === 'C' || k === '⌫';
+                  return '<button type="button" class="key-btn' + (isFn ? ' key-fn' : '') + '" data-key="' + k + '">' + k + '</button>';
+                }).join('') +
+              '</div>' +
+              '<button type="button" class="btn btn-primary" id="btn-login" style="height:46px;">Masuk ke Sumbangin</button>' +
+            '</div>' +
           '</div>' +
         '</div>';
 
       var selectedProfil = '';
+      var pinVal = '';
+      var peekPin = false;
+
+      function updateGreeting(nama) {
+        var gr = document.getElementById('pin-greeting');
+        if (gr && nama) gr.innerHTML = 'Halo, <b>' + esc(nama) + '</b>! Masukkan PIN keluarga';
+      }
+
+      function renderPinDots() {
+        var area = document.getElementById('pin-dots-area');
+        if (!area) return;
+        if (peekPin) {
+          area.className = 'pin-text-peek';
+          area.style.flex = '1';
+          area.style.textAlign = 'center';
+          area.textContent = pinVal || '••••••';
+          if (!pinVal) area.style.opacity = '0.35';
+          else area.style.opacity = '1';
+        } else {
+          area.className = 'pin-dots';
+          area.style.flex = '1';
+          area.style.opacity = '1';
+          var totalDots = Math.max(6, pinVal.length);
+          var dots = [];
+          for (var i = 0; i < totalDots; i++) {
+            dots.push('<span class="pin-dot' + (i < pinVal.length ? ' filled' : '') + '"></span>');
+          }
+          area.innerHTML = dots.join('');
+        }
+      }
+
+      renderPinDots();
+
       Q('auth.profil', {}).then(function (d) {
         var list = (d && d.anggota) || [{ id: 'ayah', nama: 'Ayah', role: 'Admin' }, { id: 'ibu', nama: 'Ibu', role: 'Admin' }];
-        selectedProfil = list[0].id;
+        var lastId = '';
+        try { lastId = localStorage.getItem('sumbangin_last_profil') || ''; } catch (e) {}
+        var defItem = list.filter(function (a) { return a.id === lastId; })[0] || list[0];
+        selectedProfil = defItem.id;
+        updateGreeting(defItem.nama);
+
         var wrap = document.getElementById('profil-wrap');
         if (!wrap) return;
-        wrap.innerHTML = '<div style="font-size:13px;font-weight:700;text-align:center;margin-bottom:8px;">Pilih Profil Anda</div><div class="profil-grid">' +
+        wrap.innerHTML = '<div class="profil-grid">' +
           list.map(function (a, i) {
-            return '<button type="button" class="profil-chip' + (i === 0 ? ' active' : '') + '" data-pid="' + esc(a.id) + '">' +
-              '<div class="profil-avatar">' + esc(a.nama.charAt(0).toUpperCase()) + '</div>' +
-              '<span>' + esc(a.nama) + '</span>' +
+            var bg = AVATAR_COLORS[i % AVATAR_COLORS.length];
+            var isAct = a.id === selectedProfil;
+            return '<button type="button" class="profil-chip' + (isAct ? ' active' : '') + '" data-pid="' + esc(a.id) + '" data-pname="' + esc(a.nama) + '">' +
+              '<span class="profil-check">✓</span>' +
+              '<div class="profil-avatar" style="background:' + bg + ';">' + esc(a.nama.charAt(0).toUpperCase()) + '</div>' +
+              '<b>' + esc(a.nama) + '</b>' +
+              '<span class="profil-role">' + esc(a.role || 'Anggota') + '</span>' +
             '</button>';
           }).join('') + '</div>';
+
         wrap.querySelectorAll('.profil-chip').forEach(function (c) {
           c.onclick = function () {
             selectedProfil = c.getAttribute('data-pid');
+            var pnama = c.getAttribute('data-pname');
+            try { localStorage.setItem('sumbangin_last_profil', selectedProfil); } catch (e) {}
             wrap.querySelectorAll('.profil-chip').forEach(function (x) { x.classList.remove('active'); });
             c.classList.add('active');
+            updateGreeting(pnama);
           };
         });
       });
 
-      document.getElementById('form-login').onsubmit = function (e) {
-        e.preventDefault();
-        var pin = document.getElementById('inp-pin').value.trim();
+      function submitLogin() {
+        if (!pinVal) {
+          document.getElementById('err-pin').textContent = 'Masukkan PIN keluarga terlebih dahulu.';
+          var dw = document.getElementById('pin-display-wrap');
+          dw.classList.remove('shake'); void dw.offsetWidth; dw.classList.add('shake');
+          return;
+        }
         var btn = document.getElementById('btn-login');
         btn.disabled = true; btn.textContent = 'Memeriksa...';
         document.getElementById('err-pin').textContent = '';
 
+        try { if (selectedProfil) localStorage.setItem('sumbangin_last_profil', selectedProfil); } catch (e) {}
+
         var th = String(new Date().getFullYear());
         // Login 1 panggilan (_sesudah: boot + dash.data)
-        T('auth.login', { pin: pin, profilId: selectedProfil }, {
+        T('auth.login', { pin: pinVal, profilId: selectedProfil }, {
           lengkap: true,
           sesudah: [['auth.boot', {}], ['dash.data', { tahun: th }]]
         }).then(function (res) {
+          if (App._keyHandler) {
+            document.removeEventListener('keydown', App._keyHandler);
+            App._keyHandler = null;
+          }
           Sesi.simpan(res.data.token, res.data.me);
           var boot = res.sesudah && res.sesudah[0];
           if (boot && boot.ok) {
@@ -896,9 +977,44 @@
           }
         }, function (er) {
           document.getElementById('err-pin').textContent = er.message;
+          var dw = document.getElementById('pin-display-wrap');
+          if (dw) { dw.classList.remove('shake'); void dw.offsetWidth; dw.classList.add('shake'); }
+          pinVal = '';
+          renderPinDots();
           btn.disabled = false; btn.textContent = 'Masuk ke Sumbangin';
         });
+      }
+
+      function handleKeyInput(k) {
+        document.getElementById('err-pin').textContent = '';
+        if (k === 'C' || k === 'Escape') {
+          pinVal = '';
+        } else if (k === '⌫' || k === 'Backspace') {
+          pinVal = pinVal.slice(0, -1);
+        } else if (/^\d$/.test(k) && pinVal.length < 10) {
+          pinVal += k;
+        }
+        renderPinDots();
+      }
+
+      document.getElementById('btn-peek-pin').onclick = function () {
+        peekPin = !peekPin;
+        renderPinDots();
       };
+
+      document.querySelectorAll('#keypad-grid .key-btn').forEach(function (b) {
+        b.onclick = function () { handleKeyInput(b.getAttribute('data-key')); };
+      });
+
+      document.getElementById('btn-login').onclick = submitLogin;
+
+      this._keyHandler = function (e) {
+        if (!document.getElementById('keypad-grid')) return;
+        if (/^\d$/.test(e.key)) { e.preventDefault(); handleKeyInput(e.key); }
+        else if (e.key === 'Backspace' || e.key === 'Escape') { e.preventDefault(); handleKeyInput(e.key); }
+        else if (e.key === 'Enter') { e.preventDefault(); submitLogin(); }
+      };
+      document.addEventListener('keydown', this._keyHandler);
     },
 
     renderShell: function () {
