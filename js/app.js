@@ -293,7 +293,15 @@
         var curYear = new Date().getFullYear();
         var years = [curYear, curYear - 1, curYear - 2];
 
+        var jam = new Date().getHours();
+        var sapaan = jam < 11 ? 'Selamat Pagi' : jam < 15 ? 'Selamat Siang' : jam < 18 ? 'Selamat Sore' : 'Selamat Malam';
+        var namaAktif = (Sesi.me && Sesi.me.nama) || 'Keluarga';
+
         var html =
+          '<div style="margin-bottom:16px;">' +
+            '<h1 style="font-size:22px;font-weight:800;letter-spacing:-0.02em;line-height:1.25;">' + sapaan + ', ' + esc(namaAktif) + '! 👋</h1>' +
+            '<p style="font-size:13.5px;color:var(--muted);">Catatan Sumbangan Keluarga</p>' +
+          '</div>' +
           '<div class="topbar">' +
             '<div class="search-box">' + ico('search', 17) + '<input id="dash-search" type="search" placeholder="Cari nama kerabat atau tetangga..."></div>' +
             '<div class="topbar-actions">' +
@@ -844,10 +852,11 @@
               '<input type="file" id="inp-foto-profil" accept="image/*" style="display:none;">' +
               '<div id="list-anggota" style="display:grid;gap:10px;margin-bottom:14px;">' +
                 d.anggota.map(function (a, i) {
-                  return '<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border:1px solid var(--border);border-radius:14px;gap:10px;">' +
-                    '<div style="display:flex;align-items:center;gap:12px;">' +
+                  return '<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border:1px solid var(--border);border-radius:14px;gap:10px;flex-wrap:wrap;">' +
+                    '<div style="display:flex;align-items:center;gap:10px;flex:1;min-width:180px;">' +
                       '<div class="ang-avatar" id="ang-av-' + i + '">' + avatarHtml(a) + '</div>' +
-                      '<div><b>' + esc(a.nama) + '</b> <span class="badge ' + (a.role === 'Admin' ? 'badge-terima' : 'badge-neutral') + '">' + esc(a.role) + '</span></div>' +
+                      '<input class="input ang-nama-inp" data-idx="' + i + '" value="' + esc(a.nama) + '" style="height:36px;font-weight:700;max-width:190px;" aria-label="Nama anggota">' +
+                      '<span class="badge ' + (a.role === 'Admin' ? 'badge-terima' : 'badge-neutral') + '">' + esc(a.role) + '</span>' +
                     '</div>' +
                     '<div style="display:flex;gap:6px;">' +
                       '<button type="button" class="btn btn-secondary btn-sm up-foto-ang" data-idx="' + i + '">' + ico('camera', 14) + ' Foto</button>' +
@@ -919,6 +928,13 @@
               Toast.show('Foto dipilih! Klik "Simpan Semua Pengaturan" untuk menyimpan.', 'info');
             });
           };
+
+          ctx.el.querySelectorAll('.ang-nama-inp').forEach(function (inp) {
+            inp.oninput = function () {
+              var idx = Number(inp.getAttribute('data-idx'));
+              if (anggotaList[idx]) anggotaList[idx].nama = inp.value.trim() || anggotaList[idx].nama;
+            };
+          });
 
           ctx.el.querySelectorAll('.rm-ang').forEach(function (b) {
             b.onclick = function () {
