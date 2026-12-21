@@ -1,0 +1,980 @@
+/**
+ * Sumbangin Family — Aplikasi Utama (SPA + Router Instan + 5 Modul Halaman)
+ */
+(function () {
+  // ============================================
+  // 1. IKON SVG INLINE (Zero CDN)
+  // ============================================
+  var SVG_PATHS = {
+    home: '<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>',
+    plus: '<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>',
+    history: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+    settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+    search: '<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>',
+    upRight: '<line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/>',
+    downLeft: '<line x1="17" y1="7" x2="7" y2="17"/><polyline points="17 17 7 17 7 7"/>',
+    gift: '<polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/>',
+    download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
+    printer: '<polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
+    logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>',
+    bell: '<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
+    camera: '<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',
+    trash: '<polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+    edit: '<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>',
+    check: '<polyline points="20 6 9 17 4 12"/>',
+    x: '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',
+    refresh: '<polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>'
+  };
+
+  function ico(name, size) {
+    size = size || 18;
+    return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (SVG_PATHS[name] || '') + '</svg>';
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function rp(n) {
+    return 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+  }
+
+  function todayStr() {
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+
+  // ============================================
+  // 2. TOAST & MODAL
+  // ============================================
+  var Toast = {
+    show: function (msg, type) {
+      type = type || 'info';
+      var root = document.getElementById('toast-root');
+      if (!root) return;
+      var el = document.createElement('div');
+      el.className = 'toast ' + type;
+      el.innerHTML = ico(type === 'ok' ? 'check' : type === 'err' ? 'x' : 'bell', 16) + '<span>' + esc(msg) + '</span>';
+      root.appendChild(el);
+      setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 3400);
+    }
+  };
+  window.Toast = Toast;
+
+  var Modal = {
+    open: function (title, html) {
+      var root = document.getElementById('modal-root');
+      root.innerHTML =
+        '<div class="modal-backdrop" id="modal-bd">' +
+          '<div class="modal-box" role="dialog" aria-modal="true">' +
+            '<div class="modal-head"><h3 style="font-size:18px;font-weight:800;">' + esc(title) + '</h3>' +
+            '<button class="btn-icon btn-secondary" id="modal-close" aria-label="Tutup">' + ico('x', 18) + '</button></div>' +
+            '<div>' + html + '</div>' +
+          '</div>' +
+        '</div>';
+      document.getElementById('modal-close').onclick = Modal.close;
+      document.getElementById('modal-bd').onclick = function (e) { if (e.target.id === 'modal-bd') Modal.close(); };
+    },
+    close: function () {
+      var root = document.getElementById('modal-root');
+      if (root) root.innerHTML = '';
+    }
+  };
+
+  // ============================================
+  // 3. ROUTER INSTAN (gas-scale-turbo2)
+  // ============================================
+  var Halaman = {};
+  var HST = {};
+  var Router = {
+    seq: 0,
+    aktifId: 'home',
+    aktifQ: {},
+    daftar: function (id, def) { Halaman[id] = def; },
+    parseHash: function () {
+      var h = (location.hash || '#/home').replace(/^#\/?/, '');
+      var parts = h.split('?');
+      var id = parts[0] || 'home';
+      var q = {};
+      if (parts[1]) {
+        parts[1].split('&').forEach(function (kv) {
+          var p = kv.split('=');
+          if (p[0]) q[decodeURIComponent(p[0])] = decodeURIComponent(p[1] || '');
+        });
+      }
+      return { id: Halaman[id] ? id : 'home', q: q };
+    },
+    pergi: function (hash) {
+      if (location.hash === hash) this.tampilkan();
+      else location.hash = hash;
+    },
+    tampilkan: function (opts) {
+      opts = opts || {};
+      var parsed = this.parseHash();
+      var id = parsed.id, q = parsed.q;
+      var def = Halaman[id];
+      if (!def) return;
+
+      this.aktifId = id;
+      this.aktifQ = q;
+      this.updateNavActive(id);
+
+      var wadah = document.getElementById('isi');
+      if (!wadah) return;
+
+      var mySeq = ++this.seq;
+      var timerSkel = null;
+
+      if (opts.muatUlang) {
+        var cur = wadah.querySelector('.isi-hal');
+        if (cur) cur.classList.add('memuat-ulang');
+      } else {
+        // Skeleton hanya muncul bila render > 90 ms (data cache tampil tanpa kedip)
+        timerSkel = setTimeout(function () {
+          if (mySeq === Router.seq) {
+            wadah.innerHTML = '<div class="isi-hal">' + (def.skeleton ? def.skeleton() : '<div class="card"><div class="skeleton" style="height:180px;"></div></div>') + '</div>';
+          }
+        }, 90);
+      }
+
+      var el = document.createElement('div');
+      el.className = 'isi-hal';
+      var nantiFns = [];
+      var ctx = {
+        el: el,
+        q: q,
+        basi: function () { return mySeq !== Router.seq; },
+        nanti: function (fn) { nantiFns.push(fn); }
+      };
+
+      Promise.resolve(def.render(ctx)).then(function () {
+        clearTimeout(timerSkel);
+        if (ctx.basi()) return;
+        var scrollY = opts.diam ? window.scrollY : 0;
+        wadah.innerHTML = '';
+        wadah.appendChild(el);
+        nantiFns.forEach(function (fn) { try { fn(); } catch (e) {} });
+        if (opts.diam) window.scrollTo(0, scrollY);
+      }, function (err) {
+        clearTimeout(timerSkel);
+        if (ctx.basi()) return;
+        wadah.innerHTML = '<div class="card empty-state"><div class="empty-icon">' + ico('x', 24) + '</div><b>Gagal memuat halaman</b><p>' + esc(err.message) + '</p><button class="btn btn-primary" onclick="Router.tampilkan()">Coba Lagi</button></div>';
+      });
+    },
+    segarkanDiam: debounce(function () {
+      Router.tampilkan({ diam: true, muatUlang: true });
+    }, 120),
+    muatUlang: function () {
+      this.tampilkan({ muatUlang: true });
+    },
+    updateNavActive: function (id) {
+      document.querySelectorAll('[data-nav]').forEach(function (el) {
+        el.classList.toggle('active', el.getAttribute('data-nav') === id);
+      });
+    }
+  };
+  window.Router = Router;
+
+  // Prefetch per niat (kursor/sentuhan/fokus pada menu)
+  var niatTerakhir = {};
+  ['mouseover', 'touchstart', 'focusin'].forEach(function (ev) {
+    document.addEventListener(ev, function (e) {
+      var a = e.target.closest && e.target.closest('a[href^="#/"]');
+      if (!a) return;
+      var id = a.getAttribute('href').slice(2).split(/[?\/]/)[0];
+      var d = Halaman[id];
+      if (!d || !d.muat || Date.now() - (niatTerakhir[id] || 0) < 30000) return;
+      niatTerakhir[id] = Date.now();
+      Data.prefetch(d.muat({}), true);
+    }, { passive: true });
+  });
+
+  // ============================================
+  // 4. MODAL RIWAYAT KONTAK (CEK BALASAN)
+  // ============================================
+  function bukaModalKontak(idKontak, namaFallback) {
+    Modal.open('Riwayat Sumbangan Kontak', '<div class="skeleton" style="height:140px;"></div>');
+    Promise.all([Q('kontak.list', {}), Q('transaksi.list', {})]).then(function (res) {
+      var kontaks = res[0] || [];
+      var txs = res[1] || [];
+      var k = kontaks.filter(function (x) { return x.ID_Kontak === idKontak; })[0];
+      var list = txs.filter(function (t) { return idKontak ? t.ID_Kontak === idKontak : t.Nama_Pihak === namaFallback; });
+
+      var nama = k ? k.Nama_Pihak : (namaFallback || 'Kontak');
+      var ket = k ? k.Alamat_atau_Keterangan : '';
+      var memberiUang = k ? k.memberiUang : 0;
+      var menerimaUang = k ? k.menerimaUang : 0;
+      var belum = k ? k.belumDibalas : 0;
+
+      var html =
+        '<div style="display:grid;gap:14px;">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">' +
+            '<div><b style="font-size:17px;">' + esc(nama) + '</b>' + (ket ? '<div style="font-size:13px;color:var(--muted);">' + esc(ket) + ' · <span class="badge badge-neutral">' + esc(idKontak) + '</span></div>' : '') + '</div>' +
+            (belum > 0 ? '<button class="btn btn-success btn-sm" id="btn-modal-balas">' + ico('check', 14) + ' Tandai Sudah Dibalas (' + belum + ')</button>' : '') +
+          '</div>' +
+          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">' +
+            '<div style="background:var(--coral-soft);color:var(--coral-ink);padding:12px;border-radius:14px;"><small style="font-size:11.5px;display:block;">Kita Memberi</small><b class="num-tab" style="font-size:16px;">' + rp(memberiUang) + '</b></div>' +
+            '<div style="background:var(--cyan-soft);color:var(--primary-dark);padding:12px;border-radius:14px;"><small style="font-size:11.5px;display:block;">Kita Menerima</small><b class="num-tab" style="font-size:16px;">' + rp(menerimaUang) + '</b></div>' +
+          '</div>' +
+          '<div style="max-height:280px;overflow-y:auto;display:grid;gap:8px;">' +
+            list.map(function (t) {
+              var badge = t.Status_Balasan === 'Belum Dibalas' ? '<span class="badge badge-warn">Belum Dibalas</span>' : (t.Status_Balasan === 'Sudah Dibalas' ? '<span class="badge badge-ok">Sudah Dibalas</span>' : '');
+              return '<div style="border:1px solid var(--border);border-radius:12px;padding:10px 12px;display:flex;justify-content:space-between;gap:10px;align-items:center;">' +
+                '<div>' +
+                  '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;"><span class="badge ' + (t.Arah === 'Memberi' ? 'badge-beri' : 'badge-terima') + '">' + esc(t.Arah) + '</span><b>' + esc(t.Kategori_Acara) + '</b> ' + badge + '</div>' +
+                  '<small style="color:var(--muted);">' + esc(t.Tanggal) + ' · Atas nama: ' + esc(t.Atas_Nama) + (t.Detail_Barang ? ' · ' + esc(t.Detail_Barang) : '') + '</small>' +
+                '</div>' +
+                '<div class="num-tab" style="font-weight:700;white-space:nowrap;">' + (Number(t.Nominal_Uang) > 0 ? rp(t.Nominal_Uang) : 'Barang') + '</div>' +
+              '</div>';
+            }).join('') +
+          '</div>' +
+          '<div style="display:flex;justify-content:flex-end;gap:8px;">' +
+            '<a href="#/catat?kontak=' + encodeURIComponent(idKontak || '') + '&arah=Memberi" class="btn btn-primary btn-sm" id="btn-modal-catat">' + ico('plus', 14) + ' Catat Balas Sumbangan</a>' +
+          '</div>' +
+        '</div>';
+
+      Modal.open('Histori Timbal Balik', html);
+      var btnCatat = document.getElementById('btn-modal-catat');
+      if (btnCatat) btnCatat.onclick = function () { Modal.close(); };
+      var btnBalas = document.getElementById('btn-modal-balas');
+      if (btnBalas) {
+        btnBalas.onclick = function () {
+          btnBalas.disabled = true;
+          T('transaksi.tandaiBalas', { ID_Kontak: idKontak, Status_Balasan: 'Sudah Dibalas' }, {
+            sesudah: [['dash.data', {}], ['transaksi.list', {}], ['kontak.list', {}]]
+          }).then(function () {
+            Toast.show('Semua riwayat kontak ditandai Sudah Dibalas!', 'ok');
+            Modal.close();
+            Router.muatUlang();
+          }, function (er) { Toast.show(er.message, 'err'); btnBalas.disabled = false; });
+        };
+      }
+    });
+  }
+
+  // ============================================
+  // 5. HALAMAN 1: DASHBOARD (HOME)
+  // ============================================
+  Router.daftar('home', {
+    muat: function (q) {
+      var th = (HST.home && HST.home.tahun) || String(new Date().getFullYear());
+      return [['dash.data', { tahun: th }]];
+    },
+    skeleton: function () {
+      return '<div class="dash-grid"><div class="dash-col"><div class="card skeleton" style="height:260px;"></div><div class="card skeleton" style="height:220px;"></div></div><div class="dash-col"><div class="skeleton" style="height:150px;border-radius:22px;"></div><div class="card skeleton" style="height:300px;"></div></div></div>';
+    },
+    render: function (ctx) {
+      var tahun = (HST.home && HST.home.tahun) || String(new Date().getFullYear());
+      return Q('dash.data', { tahun: tahun }).then(function (d) {
+        if (ctx.basi() || !d) return;
+        var curYear = new Date().getFullYear();
+        var years = [curYear, curYear - 1, curYear - 2];
+
+        var html =
+          '<div class="topbar">' +
+            '<div class="search-box">' + ico('search', 17) + '<input id="dash-search" type="search" placeholder="Cari nama kerabat atau tetangga..."></div>' +
+            '<div class="topbar-actions">' +
+              '<button class="btn btn-secondary btn-sm" id="btn-dash-refresh" title="Segarkan data">' + ico('refresh', 15) + '</button>' +
+              '<a href="#/catat" class="btn btn-primary btn-sm">' + ico('plus', 15) + ' Catat Sumbangan</a>' +
+            '</div>' +
+          '</div>' +
+          '<div class="dash-grid">' +
+            '<div class="dash-col">' +
+              '<div class="card">' +
+                '<div class="card-head"><h2 class="card-title">Statistik Sumbangan</h2>' +
+                  '<select id="dash-year" class="select" style="width:auto;height:34px;padding:0 12px;font-size:13px;font-weight:700;">' +
+                    years.map(function (y) { return '<option value="' + y + '"' + (String(y) === String(d.tahun) ? ' selected' : '') + '>' + y + '</option>'; }).join('') +
+                  '</select>' +
+                '</div>' +
+                '<div class="chart-legend">' +
+                  '<span class="legend-item"><i class="legend-dot" style="background:var(--primary)"></i> Menerima</span>' +
+                  '<span class="legend-item"><i class="legend-dot" style="background:var(--cyan)"></i> Memberi</span>' +
+                '</div>' +
+                '<div id="bar-chart-box"></div>' +
+              '</div>' +
+              '<div class="card">' +
+                '<div class="card-head"><h2 class="card-title">Per Kategori Acara (' + esc(d.tahun) + ')</h2></div>' +
+                '<div class="donut-wrap"><div id="donut-chart-box"></div><div class="donut-legend" id="donut-legend-box"></div></div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="dash-col">' +
+              '<div class="hero-card">' +
+                '<div class="hero-top"><span>Ringkasan Bulan Ini</span><span>' + esc(d.bulan + '/' + d.tahun) + '</span></div>' +
+                '<div class="hero-stats">' +
+                  '<div class="hero-stat"><small>Total Memberi</small><b class="num-tab">' + rp(d.totBulan.memberi) + '</b></div>' +
+                  '<div class="hero-stat"><small>Total Menerima</small><b class="num-tab">' + rp(d.totBulan.menerima) + '</b></div>' +
+                '</div>' +
+                '<div style="display:flex;justify-content:space-between;font-size:12px;opacity:0.9;border-top:1px solid rgba(255,255,255,0.2);padding-top:10px;position:relative;z-index:1;">' +
+                  '<span>Tahun ' + esc(d.tahun) + ' Memberi: <b>' + rp(d.totTahun.memberi) + '</b></span>' +
+                  '<span>Barang: <b>' + (d.totBulan.barangMemberi + d.totBulan.barangMenerima) + 'x</b></span>' +
+                '</div>' +
+              '</div>' +
+              (d.belumBalas && d.belumBalas.length ? (
+                '<div class="card" style="padding:16px 18px;border:1.5px solid #FDE047;background:#FFFBEB;">' +
+                  '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
+                    '<b style="font-size:14px;color:var(--amber-ink);">Perlu Dibalas (' + d.belumBalas.length + ' Kontak)</b>' +
+                    '<a href="#/riwayat?status=Belum+Dibalas" style="font-size:12px;font-weight:700;color:var(--primary);">Lihat semua</a>' +
+                  '</div>' +
+                  '<div style="display:grid;gap:6px;">' +
+                    d.belumBalas.slice(0, 3).map(function (b) {
+                      return '<div class="tx-item" data-kontak="' + esc(b.ID_Kontak) + '" style="padding:6px 8px;background:#fff;">' +
+                        '<div class="tx-info"><b>' + esc(b.Nama_Pihak) + '</b><small>' + esc(b.Alamat_atau_Keterangan || 'Kerabat') + '</small></div>' +
+                        '<span class="badge badge-warn num-tab">' + (b.totalUang > 0 ? rp(b.totalUang) : b.jumlah + ' Barang') + '</span>' +
+                      '</div>';
+                    }).join('') +
+                  '</div>' +
+                '</div>'
+              ) : '') +
+              '<div class="card">' +
+                '<div class="card-head"><h2 class="card-title">Transaksi Terbaru</h2><a href="#/riwayat" style="font-size:12.5px;font-weight:700;color:var(--primary);">Semua</a></div>' +
+                (d.terbaru.length ? (
+                  '<div class="tx-list">' +
+                    d.terbaru.map(function (t) {
+                      var isBeri = t.Arah === 'Memberi';
+                      return '<div class="tx-item" data-kontak="' + esc(t.ID_Kontak) + '" data-nama="' + esc(t.Nama_Pihak) + '">' +
+                        '<div class="tx-left">' +
+                          '<div class="tx-icon ' + (isBeri ? 'beri' : 'terima') + '">' + ico(isBeri ? 'upRight' : 'downLeft', 18) + '</div>' +
+                          '<div class="tx-info"><b>' + esc(t.Nama_Pihak) + '</b><small>' + esc(t.Kategori_Acara) + ' · ' + esc(t.Tanggal) + '</small></div>' +
+                        '</div>' +
+                        '<div class="tx-amt num-tab ' + (isBeri ? 'minus' : 'plus') + '">' +
+                          (Number(t.Nominal_Uang) > 0 ? (isBeri ? '- ' : '+ ') + rp(t.Nominal_Uang) : esc(t.Jenis_Sumbangan)) +
+                        '</div>' +
+                      '</div>';
+                    }).join('') +
+                  '</div>'
+                ) : '<div class="empty-state"><div class="empty-icon">' + ico('gift', 24) + '</div><b>Belum ada transaksi</b><a href="#/catat" class="btn btn-primary btn-sm">+ Catat Sekarang</a></div>') +
+              '</div>' +
+            '</div>' +
+          '</div>';
+
+        ctx.el.innerHTML = html;
+
+        ctx.nanti(function () {
+          Charts.renderBarChart(ctx.el.querySelector('#bar-chart-box'), d.bulanan);
+          Charts.renderDonutChart(ctx.el.querySelector('#donut-chart-box'), ctx.el.querySelector('#donut-legend-box'), d.kategori);
+
+          var inpSearch = ctx.el.querySelector('#dash-search');
+          if (inpSearch) {
+            inpSearch.addEventListener('keydown', function (e) {
+              if (e.key === 'Enter' && inpSearch.value.trim()) {
+                HST.riwayat = Object.assign({}, HST.riwayat || {}, { q: inpSearch.value.trim() });
+                Router.pergi('#/riwayat');
+              }
+            });
+          }
+
+          var selYear = ctx.el.querySelector('#dash-year');
+          if (selYear) {
+            selYear.onchange = function () {
+              HST.home = { tahun: selYear.value };
+              Router.muatUlang();
+            };
+          }
+
+          var btnRef = ctx.el.querySelector('#btn-dash-refresh');
+          if (btnRef) {
+            btnRef.onclick = function () {
+              Q('dash.data', { tahun: d.tahun, _fresh: true }, { paksa: true }).then(function () {
+                Router.muatUlang();
+                Toast.show('Data diperbarui', 'ok');
+              });
+            };
+          }
+
+          ctx.el.querySelectorAll('[data-kontak]').forEach(function (item) {
+            item.onclick = function () {
+              bukaModalKontak(item.getAttribute('data-kontak'), item.getAttribute('data-nama'));
+            };
+          });
+        });
+      });
+    }
+  });
+
+  // ============================================
+  // 6. HALAMAN 2: CATAT SUMBANGAN (FORM CEPAT)
+  // ============================================
+  function kompresGambar(file) {
+    return new Promise(function (resolve) {
+      var reader = new FileReader();
+      reader.onload = function (e) {
+        var img = new Image();
+        img.onload = function () {
+          var maxW = 1000, w = img.width, h = img.height;
+          if (w > maxW) { h = Math.round(h * maxW / w); w = maxW; }
+          var cv = document.createElement('canvas');
+          cv.width = w; cv.height = h;
+          cv.getContext('2d').drawImage(img, 0, 0, w, h);
+          resolve(cv.toDataURL('image/jpeg', 0.75));
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  Router.daftar('catat', {
+    muat: function () { return [['kontak.list', {}], ['transaksi.list', {}]]; },
+    render: function (ctx) {
+      return Promise.all([Q('kontak.list', {}), Q('transaksi.list', {})]).then(function (res) {
+        if (ctx.basi()) return;
+        var kontaks = res[0] || [];
+        var txs = res[1] || [];
+        var cfg = (Sesi.boot && Sesi.boot.pengaturan) || {
+          kategori: ['Pernikahan', 'Kelahiran', 'Khitanan', 'Takziah', 'Lainnya'],
+          atasNama: ['Bapak/Ibu', 'Keluarga Kecil', 'Anak']
+        };
+
+        var editTx = ctx.q.id ? txs.filter(function (t) { return t.ID_Transaksi === ctx.q.id; })[0] : null;
+        var preKontak = ctx.q.kontak ? kontaks.filter(function (k) { return k.ID_Kontak === ctx.q.kontak; })[0] : null;
+
+        var state = {
+          ID_Transaksi: editTx ? editTx.ID_Transaksi : '',
+          Arah: editTx ? editTx.Arah : (ctx.q.arah || 'Memberi'),
+          Tanggal: editTx ? editTx.Tanggal : todayStr(),
+          ID_Kontak: editTx ? editTx.ID_Kontak : (preKontak ? preKontak.ID_Kontak : ''),
+          Nama_Pihak: editTx ? editTx.Nama_Pihak : (preKontak ? preKontak.Nama_Pihak : ''),
+          Alamat_atau_Keterangan: editTx ? editTx.Alamat_atau_Keterangan : (preKontak ? preKontak.Alamat_atau_Keterangan : ''),
+          Atas_Nama: editTx ? editTx.Atas_Nama : (cfg.atasNama[0] || 'Keluarga Kecil'),
+          Kategori_Acara: editTx ? editTx.Kategori_Acara : (cfg.kategori[0] || 'Pernikahan'),
+          Jenis_Sumbangan: editTx ? editTx.Jenis_Sumbangan : 'Uang',
+          Nominal_Uang: editTx ? editTx.Nominal_Uang : '',
+          Detail_Barang: editTx ? editTx.Detail_Barang : '',
+          Catatan: editTx ? editTx.Catatan : '',
+          Link_Bukti: editTx ? editTx.Link_Bukti : '',
+          fotoBase64: '',
+          tandaiSudahDibalas: true
+        };
+
+        ctx.el.innerHTML =
+          '<div class="card form-card">' +
+            '<div class="card-head"><h2 class="card-title">' + (editTx ? 'Edit Catatan Sumbangan' : 'Catat Sumbangan Baru') + '</h2><a href="#/home" class="btn btn-secondary btn-sm">Kembali</a></div>' +
+            '<div class="arah-toggle">' +
+              '<button type="button" class="arah-btn beri' + (state.Arah === 'Memberi' ? ' active' : '') + '" data-arah="Memberi">' + ico('upRight', 17) + ' Memberi (Keluar)</button>' +
+              '<button type="button" class="arah-btn terima' + (state.Arah === 'Menerima' ? ' active' : '') + '" data-arah="Menerima">' + ico('downLeft', 17) + ' Menerima (Masuk)</button>' +
+            '</div>' +
+            '<div id="balas-banner-slot"></div>' +
+            '<form id="form-catat" class="form-grid" novalidate>' +
+              '<div class="field"><label>Tanggal</label><input class="input" type="date" id="f-tgl" value="' + esc(state.Tanggal) + '"></div>' +
+              '<div class="field"><label>Nama Pihak *</label><input class="input" type="text" id="f-nama" placeholder="Ketik nama kerabat/tetangga..." value="' + esc(state.Nama_Pihak) + '" autocomplete="off"><div id="ac-box" class="ac-list" style="display:none;"></div><span class="field-err" id="err-nama"></span></div>' +
+              '<div class="field full"><label>Alamat / Keterangan Pembeda</label><input class="input" type="text" id="f-ket" placeholder="Misal: RT 02, Teman Kantor, Sepupu..." value="' + esc(state.Alamat_atau_Keterangan) + '"></div>' +
+              '<div class="field full"><label>Atas Nama (Keluarga)</label><div class="chip-group" id="chips-atas">' +
+                cfg.atasNama.map(function (a) { return '<button type="button" class="chip' + (state.Atas_Nama === a ? ' active' : '') + '" data-val="' + esc(a) + '">' + esc(a) + '</button>'; }).join('') +
+              '</div></div>' +
+              '<div class="field full"><label>Kategori Acara</label><div class="chip-group" id="chips-kat">' +
+                cfg.kategori.map(function (k) { return '<button type="button" class="chip' + (state.Kategori_Acara === k ? ' active' : '') + '" data-val="' + esc(k) + '">' + esc(k) + '</button>'; }).join('') +
+              '</div></div>' +
+              '<div class="field full"><label>Jenis Sumbangan</label><div class="chip-group" id="chips-jenis">' +
+                ['Uang', 'Barang/Sembako', 'Uang & Barang'].map(function (j) { return '<button type="button" class="chip' + (state.Jenis_Sumbangan === j ? ' active' : '') + '" data-val="' + esc(j) + '">' + esc(j) + '</button>'; }).join('') +
+              '</div></div>' +
+              '<div class="field" id="wrap-uang"><label>Nominal Uang (Rp)</label><input class="input num-tab" type="number" id="f-uang" placeholder="0" min="0" value="' + esc(state.Nominal_Uang) + '"></div>' +
+              '<div class="field" id="wrap-barang"><label>Detail Barang / Sembako</label><input class="input" type="text" id="f-barang" placeholder="Misal: Beras 5kg, Gula 2kg" value="' + esc(state.Detail_Barang) + '"></div>' +
+              '<div class="field full"><label>Catatan Tambahan</label><input class="input" type="text" id="f-catatan" placeholder="Opsional..." value="' + esc(state.Catatan) + '"></div>' +
+              '<div class="field full"><label>Foto Bukti (Opsional)</label>' +
+                '<div class="dropzone" id="dz-foto"><input type="file" id="f-foto" accept="image/*" style="display:none;">' + ico('camera', 22) + '<span style="font-size:13px;color:var(--muted);">Ketuk untuk ambil foto atau pilih dari galeri</span><img id="img-preview" class="preview-img" style="display:' + (state.Link_Bukti ? 'block' : 'none') + ';" src="' + esc(state.Link_Bukti) + '"></div>' +
+              '</div>' +
+              '<div class="field full" style="display:flex;justify-content:flex-end;gap:10px;margin-top:6px;">' +
+                '<a href="#/home" class="btn btn-secondary">Batal</a>' +
+                '<button type="submit" class="btn btn-primary" id="btn-simpan">' + ico('check', 16) + ' Simpan Catatan</button>' +
+              '</div>' +
+            '</form>' +
+          '</div>';
+
+        ctx.nanti(function () {
+          var elForm = ctx.el.querySelector('#form-catat');
+          var elNama = ctx.el.querySelector('#f-nama');
+          var elKet = ctx.el.querySelector('#f-ket');
+          var acBox = ctx.el.querySelector('#ac-box');
+
+          function updateJenisVisibility() {
+            ctx.el.querySelector('#wrap-uang').style.display = state.Jenis_Sumbangan === 'Barang/Sembako' ? 'none' : 'grid';
+            ctx.el.querySelector('#wrap-barang').style.display = state.Jenis_Sumbangan === 'Uang' ? 'none' : 'grid';
+          }
+
+          function updateBalasBanner() {
+            var slot = ctx.el.querySelector('#balas-banner-slot');
+            if (state.Arah !== 'Memberi' || !state.ID_Kontak) { slot.innerHTML = ''; return; }
+            var k = kontaks.filter(function (x) { return x.ID_Kontak === state.ID_Kontak; })[0];
+            if (!k || !k.belumDibalas) { slot.innerHTML = ''; return; }
+            slot.innerHTML =
+              '<div class="balas-banner">' +
+                '<div><b>' + esc(k.Nama_Pihak) + ' memiliki ' + k.belumDibalas + ' riwayat "Belum Dibalas"</b><small>Total pernah menerima dari beliau: ' + rp(k.menerimaUang) + '</small></div>' +
+                '<label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;cursor:pointer;"><input type="checkbox" id="chk-balas"' + (state.tandaiSudahDibalas ? ' checked' : '') + '> Tandai Sudah Dibalas otomatis</label>' +
+              '</div>';
+            ctx.el.querySelector('#chk-balas').onchange = function (e) { state.tandaiSudahDibalas = e.target.checked; };
+          }
+
+          updateJenisVisibility();
+          updateBalasBanner();
+
+          ctx.el.querySelectorAll('.arah-btn').forEach(function (b) {
+            b.onclick = function () {
+              state.Arah = b.getAttribute('data-arah');
+              ctx.el.querySelectorAll('.arah-btn').forEach(function (x) { x.classList.remove('active'); });
+              b.classList.add('active');
+              updateBalasBanner();
+            };
+          });
+
+          function bindChips(id, key, onChange) {
+            ctx.el.querySelectorAll('#' + id + ' .chip').forEach(function (c) {
+              c.onclick = function () {
+                state[key] = c.getAttribute('data-val');
+                ctx.el.querySelectorAll('#' + id + ' .chip').forEach(function (x) { x.classList.remove('active'); });
+                c.classList.add('active');
+                if (onChange) onChange();
+              };
+            });
+          }
+          bindChips('chips-atas', 'Atas_Nama');
+          bindChips('chips-kat', 'Kategori_Acara');
+          bindChips('chips-jenis', 'Jenis_Sumbangan', updateJenisVisibility);
+
+          elNama.oninput = function () {
+            state.ID_Kontak = '';
+            updateBalasBanner();
+            var val = elNama.value.trim().toLowerCase();
+            if (!val) { acBox.style.display = 'none'; return; }
+            var matches = kontaks.filter(function (k) {
+              return k.Nama_Pihak.toLowerCase().indexOf(val) > -1 || (k.Alamat_atau_Keterangan || '').toLowerCase().indexOf(val) > -1;
+            }).slice(0, 6);
+            if (!matches.length) { acBox.style.display = 'none'; return; }
+            acBox.innerHTML = matches.map(function (k) {
+              return '<div class="ac-item" data-id="' + esc(k.ID_Kontak) + '"><div><b>' + esc(k.Nama_Pihak) + '</b>' + (k.Alamat_atau_Keterangan ? ' — <small>' + esc(k.Alamat_atau_Keterangan) + '</small>' : '') + '</div>' +
+                (k.belumDibalas ? '<span class="badge badge-warn">Belum Dibalas</span>' : '<span class="badge badge-neutral">' + esc(k.ID_Kontak) + '</span>') + '</div>';
+            }).join('');
+            acBox.style.display = 'block';
+            acBox.querySelectorAll('.ac-item').forEach(function (it) {
+              it.onclick = function () {
+                var k = kontaks.filter(function (x) { return x.ID_Kontak === it.getAttribute('data-id'); })[0];
+                if (k) {
+                  state.ID_Kontak = k.ID_Kontak;
+                  elNama.value = k.Nama_Pihak;
+                  elKet.value = k.Alamat_atau_Keterangan || '';
+                  acBox.style.display = 'none';
+                  updateBalasBanner();
+                }
+              };
+            });
+          };
+
+          document.addEventListener('click', function (e) { if (e.target !== elNama) acBox.style.display = 'none'; });
+
+          var dz = ctx.el.querySelector('#dz-foto');
+          var inpFoto = ctx.el.querySelector('#f-foto');
+          dz.onclick = function () { inpFoto.click(); };
+          inpFoto.onchange = function () {
+            if (inpFoto.files && inpFoto.files[0]) {
+              kompresGambar(inpFoto.files[0]).then(function (b64) {
+                state.fotoBase64 = b64;
+                var img = ctx.el.querySelector('#img-preview');
+                img.src = b64; img.style.display = 'block';
+              });
+            }
+          };
+
+          elForm.onsubmit = function (e) {
+            e.preventDefault();
+            var nama = elNama.value.trim();
+            if (!nama) {
+              ctx.el.querySelector('#err-nama').textContent = 'Nama pihak wajib diisi.';
+              elNama.focus();
+              return;
+            }
+            ctx.el.querySelector('#err-nama').textContent = '';
+
+            var btn = ctx.el.querySelector('#btn-simpan');
+            btn.disabled = true; btn.textContent = 'Menyimpan...';
+
+            var payload = {
+              ID_Transaksi: state.ID_Transaksi,
+              Tanggal: ctx.el.querySelector('#f-tgl').value,
+              Arah: state.Arah,
+              ID_Kontak: state.ID_Kontak,
+              Nama_Pihak: nama,
+              Alamat_atau_Keterangan: elKet.value.trim(),
+              Atas_Nama: state.Atas_Nama,
+              Kategori_Acara: state.Kategori_Acara,
+              Jenis_Sumbangan: state.Jenis_Sumbangan,
+              Nominal_Uang: Number(ctx.el.querySelector('#f-uang').value || 0),
+              Detail_Barang: ctx.el.querySelector('#f-barang').value.trim(),
+              Catatan: ctx.el.querySelector('#f-catatan').value.trim(),
+              Link_Bukti: state.Link_Bukti,
+              fotoBase64: state.fotoBase64,
+              tandaiSudahDibalas: state.tandaiSudahDibalas
+            };
+
+            var th = payload.Tanggal.slice(0, 4);
+            T('transaksi.save', payload, {
+              sesudah: [['dash.data', { tahun: th }], ['transaksi.list', {}], ['kontak.list', {}]]
+            }).then(function (res) {
+              var msg = 'Catatan berhasil disimpan!';
+              if (res.ditandaiCount > 0) msg += ' (' + res.ditandaiCount + ' riwayat lama ditandai Sudah Dibalas)';
+              Toast.show(msg, 'ok');
+              Router.pergi('#/home');
+            }, function (er) {
+              Toast.show(er.message, 'err');
+              btn.disabled = false; btn.innerHTML = ico('check', 16) + ' Simpan Catatan';
+            });
+          };
+        });
+      });
+    }
+  });
+
+  // ============================================
+  // 7. HALAMAN 3: RIWAYAT & CEK BALASAN
+  // ============================================
+  Router.daftar('riwayat', {
+    muat: function () { return [['transaksi.list', {}]]; },
+    render: function (ctx) {
+      return Q('transaksi.list', {}).then(function (txs) {
+        if (ctx.basi() || !txs) return;
+        var f = HST.riwayat || {};
+        if (ctx.q.status) f.status = ctx.q.status;
+        var isAdmin = Sesi.me && Sesi.me.role === 'Admin';
+        var cfg = (Sesi.boot && Sesi.boot.pengaturan) || { kategori: ['Pernikahan', 'Kelahiran', 'Khitanan', 'Takziah', 'Lainnya'], atasNama: ['Bapak/Ibu', 'Keluarga Kecil', 'Anak'] };
+
+        ctx.el.innerHTML =
+          '<div class="card">' +
+            '<div class="card-head">' +
+              '<h2 class="card-title">Riwayat & Cek Balasan</h2>' +
+              '<div style="display:flex;gap:8px;" class="no-print">' +
+                '<button class="btn btn-secondary btn-sm" id="btn-csv">' + ico('download', 14) + ' CSV</button>' +
+                '<button class="btn btn-secondary btn-sm" id="btn-pdf">' + ico('printer', 14) + ' PDF</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="filter-bar no-print">' +
+              '<input class="input" id="f-q" style="max-width:240px;" placeholder="Cari nama, alamat, barang..." value="' + esc(f.q || '') + '">' +
+              '<select class="select" id="f-arah" style="width:auto;"><option value="">Semua Arah</option><option value="Memberi"' + (f.arah === 'Memberi' ? ' selected' : '') + '>Memberi</option><option value="Menerima"' + (f.arah === 'Menerima' ? ' selected' : '') + '>Menerima</option></select>' +
+              '<select class="select" id="f-kat" style="width:auto;"><option value="">Semua Acara</option>' + cfg.kategori.map(function (k) { return '<option value="' + esc(k) + '"' + (f.kat === k ? ' selected' : '') + '>' + esc(k) + '</option>'; }).join('') + '</select>' +
+              '<select class="select" id="f-status" style="width:auto;"><option value="">Semua Status</option><option value="Belum Dibalas"' + (f.status === 'Belum Dibalas' ? ' selected' : '') + '>Belum Dibalas</option><option value="Sudah Dibalas"' + (f.status === 'Sudah Dibalas' ? ' selected' : '') + '>Sudah Dibalas</option></select>' +
+            '</div>' +
+            '<div id="riwayat-table-box"></div>' +
+          '</div>';
+
+        ctx.nanti(function () {
+          var filtered = [];
+          function renderTable() {
+            var q = (ctx.el.querySelector('#f-q').value || '').trim().toLowerCase();
+            var arah = ctx.el.querySelector('#f-arah').value;
+            var kat = ctx.el.querySelector('#f-kat').value;
+            var status = ctx.el.querySelector('#f-status').value;
+            HST.riwayat = { q: q, arah: arah, kat: kat, status: status };
+
+            filtered = txs.filter(function (t) {
+              if (arah && t.Arah !== arah) return false;
+              if (kat && t.Kategori_Acara !== kat) return false;
+              if (status && t.Status_Balasan !== status) return false;
+              if (q) {
+                var hay = (t.Nama_Pihak + ' ' + t.Alamat_atau_Keterangan + ' ' + t.Detail_Barang + ' ' + t.Atas_Nama).toLowerCase();
+                if (hay.indexOf(q) === -1) return false;
+              }
+              return true;
+            });
+
+            var box = ctx.el.querySelector('#riwayat-table-box');
+            if (!filtered.length) {
+              box.innerHTML = '<div class="empty-state"><div class="empty-icon">' + ico('search', 24) + '</div><b>Tidak ada riwayat yang cocok</b><button class="btn btn-secondary btn-sm" id="btn-reset-f">Reset Filter</button></div>';
+              box.querySelector('#btn-reset-f').onclick = function () {
+                HST.riwayat = {};
+                ctx.el.querySelector('#f-q').value = '';
+                ctx.el.querySelector('#f-arah').value = '';
+                ctx.el.querySelector('#f-kat').value = '';
+                ctx.el.querySelector('#f-status').value = '';
+                renderTable();
+              };
+              return;
+            }
+
+            box.innerHTML =
+              '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Tanggal</th><th>Kontak</th><th>Arah & Acara</th><th>Atas Nama</th><th>Nominal / Barang</th><th>Status</th><th class="no-print">Aksi</th></tr></thead><tbody>' +
+              filtered.map(function (t) {
+                var stBadge = t.Status_Balasan === 'Belum Dibalas'
+                  ? '<span class="badge badge-warn">Belum Dibalas</span>'
+                  : (t.Status_Balasan === 'Sudah Dibalas' ? '<span class="badge badge-ok">Sudah Dibalas</span>' : '<span class="badge badge-neutral">-</span>');
+                return '<tr>' +
+                  '<td class="num-tab">' + esc(t.Tanggal) + '</td>' +
+                  '<td><a href="javascript:void(0)" class="lnk-kontak" data-id="' + esc(t.ID_Kontak) + '" data-nama="' + esc(t.Nama_Pihak) + '" style="font-weight:700;color:var(--primary);">' + esc(t.Nama_Pihak) + '</a>' +
+                  (t.Alamat_atau_Keterangan ? '<div style="font-size:12px;color:var(--muted);">' + esc(t.Alamat_atau_Keterangan) + '</div>' : '') + '</td>' +
+                  '<td><span class="badge ' + (t.Arah === 'Memberi' ? 'badge-beri' : 'badge-terima') + '">' + esc(t.Arah) + '</span> <span style="font-size:12.5px;">' + esc(t.Kategori_Acara) + '</span></td>' +
+                  '<td>' + esc(t.Atas_Nama) + '<div style="font-size:11.5px;color:var(--muted);">Oleh: ' + esc(t.Dicatat_Oleh) + '</div></td>' +
+                  '<td class="num-tab">' + (Number(t.Nominal_Uang) > 0 ? '<b>' + rp(t.Nominal_Uang) + '</b>' : '') + (t.Detail_Barang ? '<div style="font-size:12px;color:var(--muted);">' + esc(t.Detail_Barang) + '</div>' : '') + '</td>' +
+                  '<td>' + stBadge + '</td>' +
+                  '<td class="no-print" style="white-space:nowrap;">' +
+                    '<a href="#/catat?id=' + encodeURIComponent(t.ID_Transaksi) + '" class="btn-icon btn-secondary" style="display:inline-grid;place-items:center;" title="Edit">' + ico('edit', 14) + '</a> ' +
+                    (isAdmin ? '<button class="btn-icon btn-secondary btn-del" data-del="' + esc(t.ID_Transaksi) + '" style="color:var(--danger);" title="Hapus">' + ico('trash', 14) + '</button>' : '') +
+                  '</td>' +
+                '</tr>';
+              }).join('') +
+              '</tbody></table></div>';
+
+            box.querySelectorAll('.lnk-kontak').forEach(function (a) {
+              a.onclick = function () { bukaModalKontak(a.getAttribute('data-id'), a.getAttribute('data-nama')); };
+            });
+            box.querySelectorAll('.btn-del').forEach(function (b) {
+              b.onclick = function () {
+                if (!confirm('Hapus catatan ini secara permanen?')) return;
+                T('transaksi.delete', { ID_Transaksi: b.getAttribute('data-del') }, {
+                  sesudah: [['transaksi.list', {}], ['dash.data', {}], ['kontak.list', {}]]
+                }).then(function () { Toast.show('Catatan dihapus', 'ok'); Router.muatUlang(); }, function (er) { Toast.show(er.message, 'err'); });
+              };
+            });
+          }
+
+          renderTable();
+          ['#f-q', '#f-arah', '#f-kat', '#f-status'].forEach(function (sel) {
+            ctx.el.querySelector(sel).oninput = renderTable;
+            ctx.el.querySelector(sel).onchange = renderTable;
+          });
+
+          ctx.el.querySelector('#btn-pdf').onclick = function () { window.print(); };
+          ctx.el.querySelector('#btn-csv').onclick = function () {
+            var cols = ['ID_Transaksi', 'Tanggal', 'Arah', 'Nama_Pihak', 'Alamat_atau_Keterangan', 'Atas_Nama', 'Kategori_Acara', 'Jenis_Sumbangan', 'Nominal_Uang', 'Detail_Barang', 'Status_Balasan', 'Dicatat_Oleh'];
+            var csv = '\uFEFF' + cols.join(',') + '\n' + filtered.map(function (r) {
+              return cols.map(function (c) { return '"' + String(r[c] == null ? '' : r[c]).replace(/"/g, '""') + '"'; }).join(',');
+            }).join('\n');
+            var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            var url = URL.createObjectURL(blob);
+            var a = document.createElement('a');
+            a.href = url; a.download = 'Sumbangin_Riwayat_' + todayStr() + '.csv';
+            a.click();
+            URL.revokeObjectURL(url);
+          };
+        });
+      });
+    }
+  });
+
+  // ============================================
+  // 8. HALAMAN 4: PENGATURAN KELUARGA
+  // ============================================
+  Router.daftar('pengaturan', {
+    muat: function () { return [['pengaturan.get', {}]]; },
+    render: function (ctx) {
+      return Q('pengaturan.get', {}).then(function (d) {
+        if (ctx.basi() || !d) return;
+        var isAdmin = Sesi.me && Sesi.me.role === 'Admin';
+        if (!isAdmin) {
+          ctx.el.innerHTML = '<div class="card empty-state"><div class="empty-icon">' + ico('settings', 24) + '</div><b>Akses Terbatas</b><p>Menu pengaturan hanya dapat diubah oleh Admin Keluarga.</p></div>';
+          return;
+        }
+
+        ctx.el.innerHTML =
+          '<div style="display:grid;gap:20px;max-width:760px;margin:0 auto;">' +
+            '<div class="card">' +
+              '<div class="card-head"><h2 class="card-title">Anggota Keluarga & Keamanan PIN</h2></div>' +
+              '<div id="list-anggota" style="display:grid;gap:8px;margin-bottom:14px;">' +
+                d.anggota.map(function (a, i) {
+                  return '<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border:1px solid var(--border);border-radius:12px;">' +
+                    '<div><b>' + esc(a.nama) + '</b> <span class="badge ' + (a.role === 'Admin' ? 'badge-terima' : 'badge-neutral') + '">' + esc(a.role) + '</span></div>' +
+                    (d.anggota.length > 1 ? '<button class="btn-icon btn-secondary rm-ang" data-idx="' + i + '" style="color:var(--danger);">' + ico('trash', 14) + '</button>' : '') +
+                  '</div>';
+                }).join('') +
+              '</div>' +
+              '<div class="form-grid" style="margin-bottom:16px;">' +
+                '<input class="input" id="new-ang-nama" placeholder="Nama anggota baru (misal: Kakak)">' +
+                '<div style="display:flex;gap:8px;"><select class="select" id="new-ang-role"><option value="Anggota">Anggota</option><option value="Admin">Admin</option></select><button class="btn btn-secondary" id="btn-add-ang">' + ico('plus', 15) + ' Tambah</button></div>' +
+              '</div>' +
+              '<div class="field"><label>Ubah PIN Keluarga (Opsional, minimal 4 digit)</label><input class="input" type="password" id="new-pin" placeholder="Kosongkan jika tidak ingin mengubah PIN"></div>' +
+            '</div>' +
+            '<div class="card">' +
+              '<div class="card-head"><h2 class="card-title">Kategori Acara & Opsi "Atas Nama"</h2></div>' +
+              '<div class="field" style="margin-bottom:14px;"><label>Kategori Acara (pisahkan dengan koma)</label><input class="input" id="inp-kat" value="' + esc(d.kategori.join(', ')) + '"></div>' +
+              '<div class="field" style="margin-bottom:16px;"><label>Opsi Atas Nama (pisahkan dengan koma)</label><input class="input" id="inp-atas" value="' + esc(d.atasNama.join(', ')) + '"></div>' +
+              '<div style="display:flex;justify-content:flex-end;"><button class="btn btn-primary" id="btn-save-cfg">' + ico('check', 16) + ' Simpan Pengaturan</button></div>' +
+            '</div>' +
+          '</div>';
+
+        ctx.nanti(function () {
+          var anggotaList = d.anggota.slice();
+          ctx.el.querySelectorAll('.rm-ang').forEach(function (b) {
+            b.onclick = function () {
+              anggotaList.splice(Number(b.getAttribute('data-idx')), 1);
+              saveAll();
+            };
+          });
+          ctx.el.querySelector('#btn-add-ang').onclick = function () {
+            var nm = ctx.el.querySelector('#new-ang-nama').value.trim();
+            if (!nm) return;
+            anggotaList.push({ id: nm.toLowerCase().replace(/\W+/g, ''), nama: nm, role: ctx.el.querySelector('#new-ang-role').value });
+            saveAll();
+          };
+          ctx.el.querySelector('#btn-save-cfg').onclick = saveAll;
+
+          function saveAll() {
+            var kat = ctx.el.querySelector('#inp-kat').value.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+            var atas = ctx.el.querySelector('#inp-atas').value.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+            var pinBaru = ctx.el.querySelector('#new-pin').value.trim();
+            T('pengaturan.save', { anggota: anggotaList, kategori: kat, atasNama: atas, pinBaru: pinBaru }, {
+              sesudah: [['auth.boot', {}], ['pengaturan.get', {}]]
+            }).then(function () {
+              Toast.show('Pengaturan disimpan!', 'ok');
+              if (pinBaru) { Sesi.berakhir('PIN diubah. Silakan masuk dengan PIN baru.'); }
+              else Router.muatUlang();
+            }, function (er) { Toast.show(er.message, 'err'); });
+          }
+        });
+      });
+    }
+  });
+
+  // ============================================
+  // 9. APP SHELL & LOGIN GATE
+  // ============================================
+  var App = {
+    renderLogin: function () {
+      API.hangatkan('admin');
+      var root = document.getElementById('app');
+      root.innerHTML =
+        '<div class="auth-wrap">' +
+          '<div class="auth-card">' +
+            '<div class="auth-brand">' +
+              '<div class="auth-logo">' + ico('gift', 26) + '</div>' +
+              '<h1>Sumbangin Family</h1>' +
+              '<p>Catatan Sumbangan Keluarga Dua Arah</p>' +
+              (API.isDemo() ? '<span class="demo-pill">Mode Demo Lokal · PIN: 123456</span>' : '') +
+            '</div>' +
+            '<div id="profil-wrap"><div class="skeleton" style="height:72px;"></div></div>' +
+            '<form id="form-login" style="display:grid;gap:14px;">' +
+              '<div class="field"><label for="inp-pin">PIN Keluarga</label><input class="input" type="password" id="inp-pin" inputmode="numeric" placeholder="Masukkan PIN keluarga..." required><span class="field-err" id="err-pin"></span></div>' +
+              '<button type="submit" class="btn btn-primary" id="btn-login" style="height:46px;">Masuk ke Sumbangin</button>' +
+            '</form>' +
+          '</div>' +
+        '</div>';
+
+      var selectedProfil = '';
+      Q('auth.profil', {}).then(function (d) {
+        var list = (d && d.anggota) || [{ id: 'ayah', nama: 'Ayah', role: 'Admin' }, { id: 'ibu', nama: 'Ibu', role: 'Admin' }];
+        selectedProfil = list[0].id;
+        var wrap = document.getElementById('profil-wrap');
+        if (!wrap) return;
+        wrap.innerHTML = '<div style="font-size:13px;font-weight:700;text-align:center;margin-bottom:8px;">Pilih Profil Anda</div><div class="profil-grid">' +
+          list.map(function (a, i) {
+            return '<button type="button" class="profil-chip' + (i === 0 ? ' active' : '') + '" data-pid="' + esc(a.id) + '">' +
+              '<div class="profil-avatar">' + esc(a.nama.charAt(0).toUpperCase()) + '</div>' +
+              '<span>' + esc(a.nama) + '</span>' +
+            '</button>';
+          }).join('') + '</div>';
+        wrap.querySelectorAll('.profil-chip').forEach(function (c) {
+          c.onclick = function () {
+            selectedProfil = c.getAttribute('data-pid');
+            wrap.querySelectorAll('.profil-chip').forEach(function (x) { x.classList.remove('active'); });
+            c.classList.add('active');
+          };
+        });
+      });
+
+      document.getElementById('form-login').onsubmit = function (e) {
+        e.preventDefault();
+        var pin = document.getElementById('inp-pin').value.trim();
+        var btn = document.getElementById('btn-login');
+        btn.disabled = true; btn.textContent = 'Memeriksa...';
+        document.getElementById('err-pin').textContent = '';
+
+        var th = String(new Date().getFullYear());
+        // Login 1 panggilan (_sesudah: boot + dash.data)
+        T('auth.login', { pin: pin, profilId: selectedProfil }, {
+          lengkap: true,
+          sesudah: [['auth.boot', {}], ['dash.data', { tahun: th }]]
+        }).then(function (res) {
+          Sesi.simpan(res.data.token, res.data.me);
+          var boot = res.sesudah && res.sesudah[0];
+          if (boot && boot.ok) {
+            Sesi.terapkanBoot(boot.data);
+            App.renderShell();
+            Router.tampilkan();
+            Data.prefetch([['transaksi.list', {}], ['kontak.list', {}]]);
+          } else {
+            Q('auth.boot', {}).then(function (b) {
+              Sesi.terapkanBoot(b);
+              App.renderShell();
+              Router.tampilkan();
+            });
+          }
+        }, function (er) {
+          document.getElementById('err-pin').textContent = er.message;
+          btn.disabled = false; btn.textContent = 'Masuk ke Sumbangin';
+        });
+      };
+    },
+
+    renderShell: function () {
+      var me = Sesi.me || { nama: 'Keluarga', role: 'Admin' };
+      var belum = (Sesi.boot && Sesi.boot.belumBalasCount) || 0;
+
+      document.getElementById('app').innerHTML =
+        '<div class="shell">' +
+          '<aside class="sidebar">' +
+            '<div>' +
+              '<div class="sb-user">' +
+                '<div class="sb-avatar">' + esc(me.nama.charAt(0).toUpperCase()) + '</div>' +
+                '<div class="sb-user-info"><b>' + esc(me.nama) + '</b><span>' + esc(me.role) + (API.isDemo() ? ' · Demo' : '') + '</span></div>' +
+              '</div>' +
+              '<nav class="sb-nav">' +
+                '<a href="#/home" class="sb-link" data-nav="home">' + ico('home', 18) + ' Home</a>' +
+                '<a href="#/catat" class="sb-link" data-nav="catat">' + ico('plus', 18) + ' Catat</a>' +
+                '<a href="#/riwayat" class="sb-link" data-nav="riwayat">' + ico('history', 18) + ' Riwayat</a>' +
+                (me.role === 'Admin' ? '<a href="#/pengaturan" class="sb-link" data-nav="pengaturan">' + ico('settings', 18) + ' Pengaturan</a>' : '') +
+              '</nav>' +
+            '</div>' +
+            '<div class="sb-bottom">' +
+              '<a href="#/riwayat?status=Belum+Dibalas" class="sb-mini-card">' +
+                '<div class="sb-mini-icon">' + ico('bell', 18) + '</div>' +
+                '<div><small>Belum Dibalas</small><b>' + belum + ' Catatan</b></div>' +
+              '</a>' +
+              '<button type="button" class="sb-logout" id="btn-logout">' + ico('logout', 16) + ' Keluar</button>' +
+            '</div>' +
+          '</aside>' +
+          '<main class="main">' +
+            '<div class="mobile-header">' +
+              '<div style="display:flex;align-items:center;gap:10px;"><div class="auth-logo" style="width:36px;height:36px;border-radius:12px;">' + ico('gift', 18) + '</div><div><b style="font-size:15px;">Sumbangin</b><div style="font-size:11.5px;color:var(--muted);">' + esc(me.nama) + '</div></div></div>' +
+              '<button class="btn btn-secondary btn-sm" id="btn-m-logout">' + ico('logout', 14) + '</button>' +
+            '</div>' +
+            '<div id="isi"></div>' +
+          '</main>' +
+          '<nav class="mobile-nav">' +
+            '<a href="#/home" class="m-nav-item" data-nav="home">' + ico('home', 20) + '<span>Home</span></a>' +
+            '<a href="#/catat" class="m-nav-fab" aria-label="Catat">' + ico('plus', 24) + '</a>' +
+            '<a href="#/riwayat" class="m-nav-item" data-nav="riwayat">' + ico('history', 20) + '<span>Riwayat</span></a>' +
+            (me.role === 'Admin' ? '<a href="#/pengaturan" class="m-nav-item" data-nav="pengaturan">' + ico('settings', 20) + '<span>Atur</span></a>' : '') +
+          '</nav>' +
+        '</div>';
+
+      var doLogout = function () { Sesi.hapus(); App.renderLogin(); };
+      document.getElementById('btn-logout').onclick = doLogout;
+      document.getElementById('btn-m-logout').onclick = doLogout;
+    },
+
+    init: function () {
+      window.addEventListener('hashchange', function () {
+        if (Sesi.me) Router.tampilkan();
+      });
+
+      var punyaSesi = Sesi.pulihkan();
+      var bootLama = punyaSesi ? Sesi.bootTersimpan() : null;
+
+      if (punyaSesi && bootLama) {
+        // F5 tanpa menunggu (gas-scale-turbo2)
+        Sesi.terapkanBoot(bootLama);
+        Data.pulihkanSesi();
+        this.renderShell();
+        Router.tampilkan();
+        API.panggil('auth.boot', {}, { diam: true }).then(function (b) {
+          if (hashData(b) !== hashData(bootLama)) {
+            Sesi.terapkanBoot(b);
+            App.renderShell();
+            Router.tampilkan({ diam: true });
+          }
+        }).catch(function () {});
+      } else {
+        this.renderLogin();
+      }
+    }
+  };
+
+  window.App = App;
+  document.addEventListener('DOMContentLoaded', function () { App.init(); });
+})();
