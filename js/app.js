@@ -555,6 +555,7 @@
           Jenis_Sumbangan: editTx ? editTx.Jenis_Sumbangan : 'Uang',
           Nominal_Uang: editTx ? editTx.Nominal_Uang : '',
           Detail_Barang: editTx ? editTx.Detail_Barang : '',
+          Status_Balasan: editTx ? editTx.Status_Balasan : '',
           Catatan: editTx ? editTx.Catatan : '',
           Link_Bukti: editTx ? editTx.Link_Bukti : '',
           fotoBase64: '',
@@ -750,8 +751,9 @@
               Atas_Nama: state.Atas_Nama,
               Kategori_Acara: state.Kategori_Acara,
               Jenis_Sumbangan: state.Jenis_Sumbangan,
-              Nominal_Uang: parseRibuan(ctx.el.querySelector('#f-uang').value),
-              Detail_Barang: ctx.el.querySelector('#f-barang').value.trim(),
+              Nominal_Uang: state.Jenis_Sumbangan === 'Barang/Sembako' ? 0 : parseRibuan(ctx.el.querySelector('#f-uang').value),
+              Detail_Barang: state.Jenis_Sumbangan === 'Uang' ? '' : ctx.el.querySelector('#f-barang').value.trim(),
+              Status_Balasan: (editTx && editTx.Arah === state.Arah) ? state.Status_Balasan : '',
               Catatan: ctx.el.querySelector('#f-catatan').value.trim(),
               Link_Bukti: state.Link_Bukti,
               fotoBase64: state.fotoBase64,
@@ -1099,6 +1101,10 @@
             var kat = ctx.el.querySelector('#inp-kat').value.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
             var atas = ctx.el.querySelector('#inp-atas').value.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
             var pinBaru = ctx.el.querySelector('#new-pin').value.trim();
+            if (pinBaru && pinBaru.length < 4) {
+              Toast.show('PIN baru minimal 4 digit.', 'err');
+              return;
+            }
             T('pengaturan.save', { anggota: anggotaList, kategori: kat, atasNama: atas, tema: temaState, pinBaru: pinBaru }, {
               sesudah: [['auth.boot', {}], ['pengaturan.get', {}]]
             }).then(function () {
