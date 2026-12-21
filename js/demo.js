@@ -65,6 +65,10 @@ window.DemoAPI = (function () {
       var bCount = db.tx.filter(function (r) { return r.Arah === 'Menerima' && r.Status_Balasan === 'Belum Dibalas'; }).length;
       return { ok: true, data: { me: me, pengaturan: { anggota: db.anggota, kategori: db.kategori, atasNama: db.atasNama, tema: db.tema || { warna: 'indigo', mode: 'light' } }, belumBalasCount: bCount } };
     }
+    if (action === 'auth.switch') {
+      var target = db.anggota.filter(function (a) { return a.id === payload.profilId; })[0] || db.anggota[0];
+      return { ok: true, data: { token: 'demo.' + target.id, me: target } };
+    }
     if (action === 'dash.data') {
       var tahun = String(payload.tahun || new Date().getFullYear());
       var bulan = String(payload.bulan || (new Date().getMonth() + 1));

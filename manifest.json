@@ -1,0 +1,18 @@
+{
+  "name": "Sumbangin Family",
+  "short_name": "Sumbangin",
+  "description": "Aplikasi pencatat sumbangan keluarga dua arah berbasis Google Sheets.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#F6F8FC",
+  "theme_color": "#3F47D6",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
