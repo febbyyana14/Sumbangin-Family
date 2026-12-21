@@ -46,6 +46,30 @@
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   }
 
+  function tglIndo(s) {
+    var m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+    return m ? (m[3] + ',' + m[2] + ',' + m[1]) : String(s || '');
+  }
+
+  function formatRibuan(val) {
+    var digits = String(val == null ? '' : val).replace(/\D/g, '');
+    if (!digits) return '';
+    return Number(digits).toLocaleString('id-ID');
+  }
+
+  function parseRibuan(val) {
+    var digits = String(val == null ? '' : val).replace(/\D/g, '');
+    return digits ? Number(digits) : 0;
+  }
+
+  function waktuSekarangIndo() {
+    var d = new Date();
+    var hari = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'][d.getDay()];
+    var bln = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'][d.getMonth()];
+    var jam = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    return hari + ', ' + d.getDate() + ' ' + bln + ' ' + d.getFullYear() + ' · ' + jam + ' WIB';
+  }
+
   function applyTheme(tema) {
     if (!tema) {
       try { tema = JSON.parse(localStorage.getItem('sumbangin_tema') || 'null'); } catch (e) {}
@@ -245,7 +269,7 @@
               return '<div style="border:1px solid var(--border);border-radius:12px;padding:10px 12px;display:flex;justify-content:space-between;gap:10px;align-items:center;">' +
                 '<div>' +
                   '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;"><span class="badge ' + (t.Arah === 'Memberi' ? 'badge-beri' : 'badge-terima') + '">' + esc(t.Arah) + '</span><b>' + esc(t.Kategori_Acara) + '</b> ' + badge + '</div>' +
-                  '<small style="color:var(--muted);">' + esc(t.Tanggal) + ' · Atas nama: ' + esc(t.Atas_Nama) + (t.Detail_Barang ? ' · ' + esc(t.Detail_Barang) : '') + '</small>' +
+                  '<small style="color:var(--muted);">' + esc(tglIndo(t.Tanggal)) + ' · Atas nama: ' + esc(t.Atas_Nama) + (t.Detail_Barang ? ' · ' + esc(t.Detail_Barang) : '') + '</small>' +
                 '</div>' +
                 '<div class="num-tab" style="font-weight:700;white-space:nowrap;">' + (Number(t.Nominal_Uang) > 0 ? rp(t.Nominal_Uang) : 'Barang') + '</div>' +
               '</div>';
@@ -300,7 +324,7 @@
         var html =
           '<div style="margin-bottom:16px;">' +
             '<h1 style="font-size:22px;font-weight:800;letter-spacing:-0.02em;line-height:1.25;">' + sapaan + ', ' + esc(namaAktif) + '! 👋</h1>' +
-            '<p style="font-size:13.5px;color:var(--muted);">Catatan Sumbangan Keluarga</p>' +
+            '<p id="home-clock" style="font-size:13.5px;color:var(--muted);margin-top:2px;">' + esc(waktuSekarangIndo()) + '</p>' +
           '</div>' +
           '<div class="topbar">' +
             '<div class="search-box">' + ico('search', 17) + '<input id="dash-search" type="search" placeholder="Cari nama kerabat atau tetangga..."></div>' +
@@ -365,7 +389,7 @@
                       return '<div class="tx-item" data-kontak="' + esc(t.ID_Kontak) + '" data-nama="' + esc(t.Nama_Pihak) + '">' +
                         '<div class="tx-left">' +
                           '<div class="tx-icon ' + (isBeri ? 'beri' : 'terima') + '">' + ico(isBeri ? 'upRight' : 'downLeft', 18) + '</div>' +
-                          '<div class="tx-info"><b>' + esc(t.Nama_Pihak) + '</b><small>' + esc(t.Kategori_Acara) + ' · ' + esc(t.Tanggal) + '</small></div>' +
+                          '<div class="tx-info"><b>' + esc(t.Nama_Pihak) + '</b><small>' + esc(t.Kategori_Acara) + ' · ' + esc(tglIndo(t.Tanggal)) + '</small></div>' +
                         '</div>' +
                         '<div class="tx-amt num-tab ' + (isBeri ? 'minus' : 'plus') + '">' +
                           (Number(t.Nominal_Uang) > 0 ? (isBeri ? '- ' : '+ ') + rp(t.Nominal_Uang) : esc(t.Jenis_Sumbangan)) +
@@ -381,6 +405,14 @@
         ctx.el.innerHTML = html;
 
         ctx.nanti(function () {
+          var clockEl = ctx.el.querySelector('#home-clock');
+          if (clockEl) {
+            var clockTimer = setInterval(function () {
+              if (!document.body.contains(clockEl)) { clearInterval(clockTimer); return; }
+              clockEl.textContent = waktuSekarangIndo();
+            }, 30000);
+          }
+
           Charts.renderBarChart(ctx.el.querySelector('#bar-chart-box'), d.bulanan);
           Charts.renderDonutChart(ctx.el.querySelector('#donut-chart-box'), ctx.el.querySelector('#donut-legend-box'), d.kategori);
 
@@ -498,7 +530,9 @@
               '<div class="field full"><label>Jenis Sumbangan</label><div class="chip-group" id="chips-jenis">' +
                 ['Uang', 'Barang/Sembako', 'Uang & Barang'].map(function (j) { return '<button type="button" class="chip' + (state.Jenis_Sumbangan === j ? ' active' : '') + '" data-val="' + esc(j) + '">' + esc(j) + '</button>'; }).join('') +
               '</div></div>' +
-              '<div class="field" id="wrap-uang"><label>Nominal Uang (Rp)</label><input class="input num-tab" type="number" id="f-uang" placeholder="0" min="0" value="' + esc(state.Nominal_Uang) + '"></div>' +
+              '<div class="field" id="wrap-uang"><label>Nominal Uang (Rp)</label><input class="input num-tab" type="text" inputmode="numeric" id="f-uang" placeholder="0" value="' + esc(formatRibuan(state.Nominal_Uang)) + '"><div class="chip-group" id="chips-nominal" style="margin-top:4px;">' +
+                [50000, 100000, 150000, 200000, 500000].map(function (n) { return '<button type="button" class="chip" style="padding:4px 10px;font-size:12px;" data-nom="' + n + '">' + formatRibuan(n) + '</button>'; }).join('') +
+              '</div></div>' +
               '<div class="field" id="wrap-barang"><label>Detail Barang / Sembako</label><input class="input" type="text" id="f-barang" placeholder="Misal: Beras 5kg, Gula 2kg" value="' + esc(state.Detail_Barang) + '"></div>' +
               '<div class="field full"><label>Catatan Tambahan</label><input class="input" type="text" id="f-catatan" placeholder="Opsional..." value="' + esc(state.Catatan) + '"></div>' +
               '<div class="field full"><label>Foto Bukti (Opsional)</label>' +
@@ -560,6 +594,16 @@
           bindChips('chips-atas', 'Atas_Nama');
           bindChips('chips-kat', 'Kategori_Acara');
           bindChips('chips-jenis', 'Jenis_Sumbangan', updateJenisVisibility);
+
+          var elUang = ctx.el.querySelector('#f-uang');
+          elUang.oninput = function () {
+            elUang.value = formatRibuan(elUang.value);
+          };
+          ctx.el.querySelectorAll('#chips-nominal .chip').forEach(function (c) {
+            c.onclick = function () {
+              elUang.value = formatRibuan(c.getAttribute('data-nom'));
+            };
+          });
 
           elNama.oninput = function () {
             state.ID_Kontak = '';
@@ -627,7 +671,7 @@
               Atas_Nama: state.Atas_Nama,
               Kategori_Acara: state.Kategori_Acara,
               Jenis_Sumbangan: state.Jenis_Sumbangan,
-              Nominal_Uang: Number(ctx.el.querySelector('#f-uang').value || 0),
+              Nominal_Uang: parseRibuan(ctx.el.querySelector('#f-uang').value),
               Detail_Barang: ctx.el.querySelector('#f-barang').value.trim(),
               Catatan: ctx.el.querySelector('#f-catatan').value.trim(),
               Link_Bukti: state.Link_Bukti,
@@ -725,7 +769,7 @@
                   ? '<span class="badge badge-warn">Belum Dibalas</span>'
                   : (t.Status_Balasan === 'Sudah Dibalas' ? '<span class="badge badge-ok">Sudah Dibalas</span>' : '<span class="badge badge-neutral">-</span>');
                 return '<tr>' +
-                  '<td class="num-tab">' + esc(t.Tanggal) + '</td>' +
+                  '<td class="num-tab">' + esc(tglIndo(t.Tanggal)) + '</td>' +
                   '<td><a href="javascript:void(0)" class="lnk-kontak" data-id="' + esc(t.ID_Kontak) + '" data-nama="' + esc(t.Nama_Pihak) + '" style="font-weight:700;color:var(--primary);">' + esc(t.Nama_Pihak) + '</a>' +
                   (t.Alamat_atau_Keterangan ? '<div style="font-size:12px;color:var(--muted);">' + esc(t.Alamat_atau_Keterangan) + '</div>' : '') + '</td>' +
                   '<td><span class="badge ' + (t.Arah === 'Memberi' ? 'badge-beri' : 'badge-terima') + '">' + esc(t.Arah) + '</span> <span style="font-size:12.5px;">' + esc(t.Kategori_Acara) + '</span></td>' +
@@ -761,7 +805,7 @@
                   '</div>' +
                   (t.Detail_Barang ? '<div style="font-size:12.5px;color:var(--muted);">Barang: ' + esc(t.Detail_Barang) + '</div>' : '') +
                   '<div class="r-card-foot">' +
-                    '<span>' + esc(t.Tanggal) + ' · ' + esc(t.Atas_Nama) + ' (' + esc(t.Dicatat_Oleh) + ')</span>' +
+                    '<span>' + esc(tglIndo(t.Tanggal)) + ' · ' + esc(t.Atas_Nama) + ' (' + esc(t.Dicatat_Oleh) + ')</span>' +
                     '<div class="no-print" style="display:flex;gap:6px;">' +
                       '<a href="#/catat?id=' + encodeURIComponent(t.ID_Transaksi) + '" class="btn-icon btn-secondary" style="display:inline-grid;place-items:center;" title="Edit">' + ico('edit', 14) + '</a>' +
                       (isAdmin ? '<button class="btn-icon btn-secondary btn-del" data-del="' + esc(t.ID_Transaksi) + '" style="color:var(--danger);" title="Hapus">' + ico('trash', 14) + '</button>' : '') +
