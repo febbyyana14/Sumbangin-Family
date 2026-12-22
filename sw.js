@@ -3,7 +3,7 @@
  * - Aset statis: cache-dulu + segarkan di latar (SWR)
  * - API GAS (script.google.com): TIDAK PERNAH di-cache SW
  */
-var CACHE_NAME = 'sumbangin-v1.0.2';
+var CACHE_NAME = 'sumbangin-v1.0.3';
 var ASSETS = [
   './',
   './index.html',

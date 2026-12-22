@@ -24,7 +24,12 @@
     check: '<polyline points="20 6 9 17 4 12"/>',
     x: '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',
     refresh: '<polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>',
-    users: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>'
+    users: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+    eye: '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>',
+    eyeOff: '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>',
+    sun: '<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>',
+    moon: '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>',
+    chevronDown: '<polyline points="6 9 12 15 18 9"/>'
   };
 
   function ico(name, size) {
@@ -360,7 +365,7 @@
 
         var html =
           '<div style="margin-bottom:16px;">' +
-            '<h1 style="font-size:22px;font-weight:800;letter-spacing:-0.02em;line-height:1.25;">' + sapaan + ', ' + esc(namaAktif) + '! 👋</h1>' +
+            '<h1 style="font-size:22px;font-weight:800;letter-spacing:-0.02em;line-height:1.25;">' + sapaan + ', ' + esc(namaAktif) + '</h1>' +
             '<p style="font-size:13.5px;color:var(--muted);margin-top:2px;">' + esc(tanggalSekarangIndo()) + '</p>' +
           '</div>' +
           '<div class="topbar">' +
@@ -406,11 +411,11 @@
                   '<div class="hero-card slide-2">' +
                     '<div class="hero-top"><span>Ringkasan Tahun ' + esc(d.tahun) + '</span><span>Tahunan</span></div>' +
                     '<div class="hero-stats">' +
-                      '<div class="hero-stat"><small>Memberi Setahun</small><b class="num-tab">' + rp(d.totTahun.memberi) + '</b></div>' +
-                      '<div class="hero-stat"><small>Menerima Setahun</small><b class="num-tab">' + rp(d.totTahun.menerima) + '</b></div>' +
+                      '<div class="hero-stat"><small>Memberi Setahun</small><b class="num-tab" style="color:var(--coral);">' + rp(d.totTahun.memberi) + '</b></div>' +
+                      '<div class="hero-stat"><small>Menerima Setahun</small><b class="num-tab" style="color:var(--primary);">' + rp(d.totTahun.menerima) + '</b></div>' +
                     '</div>' +
-                    '<div style="display:flex;justify-content:space-between;font-size:12px;opacity:0.9;border-top:1px solid rgba(255,255,255,0.2);padding-top:10px;position:relative;z-index:1;">' +
-                      '<span>Selisih: <b class="num-tab">' + rp(d.totTahun.menerima - d.totTahun.memberi) + '</b></span>' +
+                    '<div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);border-top:1px solid var(--border);padding-top:10px;">' +
+                      '<span>Selisih: <b class="num-tab" style="color:var(--ink);">' + rp(d.totTahun.menerima - d.totTahun.memberi) + '</b></span>' +
                       '<span>← Geser →</span>' +
                     '</div>' +
                   '</div>' +
@@ -420,8 +425,8 @@
                       '<div class="hero-stat"><small>Barang Memberi</small><b class="num-tab">' + d.totBulan.barangMemberi + 'x</b></div>' +
                       '<div class="hero-stat"><small>Barang Menerima</small><b class="num-tab">' + d.totBulan.barangMenerima + 'x</b></div>' +
                     '</div>' +
-                    '<div style="display:flex;justify-content:space-between;font-size:12px;opacity:0.9;border-top:1px solid rgba(255,255,255,0.2);padding-top:10px;position:relative;z-index:1;">' +
-                      '<span>Perlu Dibalas: <b>' + (d.belumBalas ? d.belumBalas.length : 0) + ' Kontak</b></span>' +
+                    '<div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);border-top:1px solid var(--border);padding-top:10px;">' +
+                      '<span>Perlu Dibalas: <b style="color:var(--ink);">' + (d.belumBalas ? d.belumBalas.length : 0) + ' Kontak</b></span>' +
                       '<span>← Geser</span>' +
                     '</div>' +
                   '</div>' +
@@ -920,7 +925,8 @@
                     '</div>' +
                   '</div>' +
                   '<div class="r-card-mid">' +
-                    '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;"><span class="badge ' + (isBeri ? 'badge-beri' : 'badge-terima') + '">' + esc(t.Arah) + '</span><span class="badge badge-neutral">' + esc(t.Kategori_Acara) + '</span>' + stBadge + '</div>' +
+                    '<div style="font-size:12.5px;color:var(--muted);font-weight:600;">' + esc(t.Arah) + ' · ' + esc(t.Kategori_Acara) + '</div>' +
+                    stBadge +
                   '</div>' +
                   (t.Detail_Barang ? '<div style="font-size:12.5px;color:var(--muted);">Barang: ' + esc(t.Detail_Barang) + '</div>' : '') +
                   '<div class="r-card-foot">' +
@@ -1039,9 +1045,9 @@
                     '</div>' +
                     (k.belumDibalas ? '<span class="badge badge-warn">Belum Dibalas (' + k.belumDibalas + ')</span>' : '<span class="badge badge-neutral">' + esc(k.ID_Kontak) + '</span>') +
                   '</div>' +
-                  '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">' +
-                    '<div style="background:var(--bg);padding:8px 10px;border-radius:12px;"><small style="font-size:11px;color:var(--muted);display:block;">Memberi (' + (k.memberiKali || 0) + 'x)</small><b class="num-tab" style="font-size:13px;color:var(--coral);">' + rp(k.memberiUang) + '</b></div>' +
-                    '<div style="background:var(--bg);padding:8px 10px;border-radius:12px;"><small style="font-size:11px;color:var(--muted);display:block;">Menerima (' + (k.menerimaKali || 0) + 'x)</small><b class="num-tab" style="font-size:13px;color:var(--primary);">' + rp(k.menerimaUang) + '</b></div>' +
+                  '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:10px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);">' +
+                    '<div><small style="font-size:11.5px;color:var(--muted);display:block;">Memberi (' + (k.memberiKali || 0) + 'x)</small><b class="num-tab" style="font-size:14px;color:var(--coral);">' + rp(k.memberiUang) + '</b></div>' +
+                    '<div><small style="font-size:11.5px;color:var(--muted);display:block;">Menerima (' + (k.menerimaKali || 0) + 'x)</small><b class="num-tab" style="font-size:14px;color:var(--primary);">' + rp(k.menerimaUang) + '</b></div>' +
                   '</div>' +
                   '<div style="display:flex;justify-content:space-between;gap:8px;">' +
                     '<button type="button" class="btn btn-secondary btn-sm btn-k-hist" data-id="' + esc(k.ID_Kontak) + '" data-nama="' + esc(k.Nama_Pihak) + '" style="flex:1;">Lihat Histori</button>' +
@@ -1101,8 +1107,8 @@
                 }).join('') +
               '</div></div>' +
               '<div class="field" style="margin-bottom:14px;"><label>Mode Layar Pribadi</label><div class="chip-group" id="theme-mode">' +
-                '<button type="button" class="chip' + (temaSaya.mode !== 'dark' ? ' active' : '') + '" data-mode="light">☀️ Terang</button>' +
-                '<button type="button" class="chip' + (temaSaya.mode === 'dark' ? ' active' : '') + '" data-mode="dark">🌙 Gelap (Dark Mode)</button>' +
+                '<button type="button" class="chip' + (temaSaya.mode !== 'dark' ? ' active' : '') + '" data-mode="light" style="display:inline-flex;align-items:center;gap:6px;">' + ico('sun', 14) + ' Mode Terang</button>' +
+                '<button type="button" class="chip' + (temaSaya.mode === 'dark' ? ' active' : '') + '" data-mode="dark" style="display:inline-flex;align-items:center;gap:6px;">' + ico('moon', 14) + ' Mode Gelap</button>' +
               '</div></div>' +
               '<div style="display:flex;justify-content:flex-end;"><button type="button" class="btn btn-primary" id="btn-save-self">' + ico('check', 16) + ' Simpan Pengaturan Saya</button></div>' +
             '</div>' +
@@ -1115,7 +1121,7 @@
                   '<div style="flex:1;min-width:190px;"><label style="font-size:12.5px;font-weight:700;display:block;margin-bottom:4px;">Nama Website</label><input class="input" id="inp-nama-web" value="' + esc(branding.namaWeb || 'Sumbangin Family') + '" placeholder="Misal: Sumbangin Family"></div>' +
                 '</div>' +
                 '<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;">' +
-                  '<div style="display:flex;gap:8px;"><button type="button" class="btn btn-secondary btn-sm" id="btn-up-logo">' + ico('camera', 14) + ' Unggah Logo</button><button type="button" class="btn btn-secondary btn-sm" id="btn-rst-logo">Reset Logo Default</button></div>' +
+                  '<div style="display:flex;gap:8px;"><button type="button" class="btn btn-secondary btn-sm" id="btn-up-logo">' + ico('camera', 14) + ' Unggah Logo</button><button type="button" class="btn btn-secondary btn-sm" id="btn-rst-logo">Pakai Logo Bawaan</button></div>' +
                   '<button type="button" class="btn btn-primary btn-sm" id="btn-save-brand">' + ico('check', 15) + ' Simpan Identitas Web</button>' +
                 '</div>' +
               '</div>' +
@@ -1358,11 +1364,11 @@
       }
 
       var AVATAR_COLORS = [
-        'linear-gradient(135deg, #3F47D6, #5B63EB)',
-        'linear-gradient(135deg, #00A8E8, #00C4FF)',
-        'linear-gradient(135deg, #F59E0B, #FFB800)',
-        'linear-gradient(135deg, #FF6B6B, #F43F5E)',
-        'linear-gradient(135deg, #10B981, #059669)'
+        '#3F47D6',
+        '#0284C7',
+        '#059669',
+        '#D97706',
+        '#475569'
       ];
 
       var br = getBranding();
@@ -1381,7 +1387,7 @@
             '<div style="display:grid;gap:12px;">' +
               '<div class="pin-display-wrap" id="pin-display-wrap">' +
                 '<div id="pin-dots-area" class="pin-dots" style="flex:1;"></div>' +
-                '<button type="button" class="pin-peek-btn" id="btn-peek-pin" title="Lihat/sembunyikan PIN" aria-label="Lihat PIN">👁</button>' +
+                '<button type="button" class="pin-peek-btn" id="btn-peek-pin" title="Lihat/sembunyikan PIN" aria-label="Lihat PIN">' + ico('eye', 17) + '</button>' +
               '</div>' +
               '<span class="field-err" id="err-pin" style="text-align:center;"></span>' +
               '<div class="keypad-grid" id="keypad-grid">' +
@@ -1533,6 +1539,7 @@
 
       document.getElementById('btn-peek-pin').onclick = function () {
         peekPin = !peekPin;
+        this.innerHTML = ico(peekPin ? 'eyeOff' : 'eye', 17);
         renderPinDots();
       };
 
@@ -1564,7 +1571,7 @@
             '<div>' +
               '<div class="sb-user" id="btn-switch-sb" style="cursor:pointer;" title="Ketuk untuk ganti profil">' +
                 '<div class="sb-avatar">' + avatarHtml(me) + '</div>' +
-                '<div class="sb-user-info"><b>' + esc(me.nama) + ' ▾</b><span>' + esc(br.namaWeb || 'Sumbangin') + '</span></div>' +
+                '<div class="sb-user-info"><b style="display:inline-flex;align-items:center;gap:4px;">' + esc(me.nama) + ' ' + ico('chevronDown', 13) + '</b><span>' + esc(br.namaWeb || 'Sumbangin') + '</span></div>' +
               '</div>' +
               '<nav class="sb-nav">' +
                 '<a href="#/home" class="sb-link" data-nav="home">' + ico('home', 18) + ' Home</a>' +
@@ -1584,7 +1591,7 @@
           '</aside>' +
           '<main class="main">' +
             '<div class="mobile-header">' +
-              '<div id="btn-switch-mob" style="display:flex;align-items:center;gap:10px;cursor:pointer;" title="Ketuk untuk ganti profil"><div class="auth-logo" style="width:36px;height:36px;border-radius:12px;">' + logoHtml(br, 18) + '</div><div><b style="font-size:15px;">' + esc(br.namaWeb || 'Sumbangin') + '</b><div style="font-size:11.5px;color:var(--muted);">' + esc(me.nama) + ' ▾</div></div></div>' +
+              '<div id="btn-switch-mob" style="display:flex;align-items:center;gap:10px;cursor:pointer;" title="Ketuk untuk ganti profil"><div class="auth-logo" style="width:36px;height:36px;border-radius:12px;">' + logoHtml(br, 18) + '</div><div><b style="font-size:15px;">' + esc(br.namaWeb || 'Sumbangin') + '</b><div style="font-size:12px;color:var(--muted);display:flex;align-items:center;gap:3px;">' + esc(me.nama) + ' ' + ico('chevronDown', 12) + '</div></div></div>' +
               '<button class="btn btn-secondary btn-sm" id="btn-m-logout">' + ico('logout', 14) + '</button>' +
             '</div>' +
             '<div id="isi"></div>' +
